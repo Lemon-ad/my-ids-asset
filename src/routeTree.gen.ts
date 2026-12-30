@@ -10,33 +10,63 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as InventoryRouteImport } from './routes/inventory'
+import { Route as MovementHistoryRouteImport } from './routes/movement-history'
+import { Route as RepairTrackingRouteImport } from './routes/repair-tracking'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InventoryRoute = InventoryRouteImport.update({
+  id: '/inventory',
+  path: '/inventory',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MovementHistoryRoute = MovementHistoryRouteImport.update({
+  id: '/movement-history',
+  path: '/movement-history',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RepairTrackingRoute = RepairTrackingRouteImport.update({
+  id: '/repair-tracking',
+  path: '/repair-tracking',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/inventory': typeof InventoryRoute
+  '/movement-history': typeof MovementHistoryRoute
+  '/repair-tracking': typeof RepairTrackingRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/inventory': typeof InventoryRoute
+  '/movement-history': typeof MovementHistoryRoute
+  '/repair-tracking': typeof RepairTrackingRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/inventory': typeof InventoryRoute
+  '/movement-history': typeof MovementHistoryRoute
+  '/repair-tracking': typeof RepairTrackingRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/inventory' | '/movement-history' | '/repair-tracking'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/inventory' | '/movement-history' | '/repair-tracking'
+  id: '__root__' | '/' | '/inventory' | '/movement-history' | '/repair-tracking'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  InventoryRoute: typeof InventoryRoute
+  MovementHistoryRoute: typeof MovementHistoryRoute
+  RepairTrackingRoute: typeof RepairTrackingRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +78,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/inventory': {
+      id: '/inventory'
+      path: '/inventory'
+      fullPath: '/inventory'
+      preLoaderRoute: typeof InventoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/movement-history': {
+      id: '/movement-history'
+      path: '/movement-history'
+      fullPath: '/movement-history'
+      preLoaderRoute: typeof MovementHistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/repair-tracking': {
+      id: '/repair-tracking'
+      path: '/repair-tracking'
+      fullPath: '/repair-tracking'
+      preLoaderRoute: typeof RepairTrackingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  InventoryRoute: InventoryRoute,
+  MovementHistoryRoute: MovementHistoryRoute,
+  RepairTrackingRoute: RepairTrackingRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
