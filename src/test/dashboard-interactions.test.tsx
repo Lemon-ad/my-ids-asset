@@ -49,7 +49,7 @@ describe('Contextual inventory interactions', () => {
 });
 
 describe('Loop road and single-truck circulation', () => {
- const anchors={client:{x:215,y:185},warehouse:{x:560,y:157},repair:{x:800,y:182},floor:203};
+ const anchors={client:{x:252,y:171.5},warehouse:{x:560,y:157},repair:{x:765,y:178},floor:203};
  it('renders exactly one truck on one closed loop path, paused and resumed from the truck itself', () => {
   render(<PartsMap/>);
   expect(screen.getAllByTestId('delivery-truck')).toHaveLength(1);

@@ -79,7 +79,7 @@ const truckViews = [
   { url: truckUp.url, w: 20, h: 32.7, drop: 7 },
   { url: truckUpRight.url, w: 46, h: 33, drop: 8 },
 ];
-const defaultAnchors: RoadAnchors = { client: { x: 215, y: 185 }, warehouse: { x: 560, y: 157 }, repair: { x: 800, y: 182 }, floor: 203 };
+const defaultAnchors: RoadAnchors = { client: { x: 252, y: 171.5 }, warehouse: { x: 560, y: 157 }, repair: { x: 765, y: 178 }, floor: 203 };
 
 export function PartsMap() {
   const [hovered, setHovered] = useState<string | null>(null);
@@ -103,9 +103,9 @@ export function PartsMap() {
         return { x: (box.left - bounds.left + box.width * x) * scale, y: (box.top - bounds.top + box.height * y) * scale };
       };
       // Access points sit just inside each platform's front edge, so every branch ends beneath its platform.
-      const client = anchor('client', .714, .904);
+      const client = anchor('client', .85, .831);
       const warehouse = anchor('warehouse', .675, .872);
-      const repair = anchor('repair', .33, .896);
+      const repair = anchor('repair', .2, .871);
       const clientFloor = anchor('client', .5, 1);
       const repairFloor = anchor('repair', .5, 1);
       if (client && warehouse && repair && clientFloor && repairFloor) setGeometry(roadNetwork({ client, warehouse, repair, floor: Math.max(clientFloor.y, repairFloor.y) }, bounds.height / bounds.width * 1000, 1000 / bounds.width));
