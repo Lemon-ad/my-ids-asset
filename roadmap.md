@@ -1,3 +1,4 @@
 # Current tasks
-- [x] Rebuild the road as the reference's wide shallow U running along the Warehouse front, with no vertical branch.
-- [x] Check it at desktop and phone sizes with the approved truck motion unchanged.
+- [x] Match the whole dashboard to the supplied target screenshot (sidebar, header, KPI cards, map panel, lower panels, background).
+- [x] Use the supplied U-shaped road image, flattened and low, with the approved smooth truck.
+- [x] Check desktop sizes and phone, and the other workspace pages that share the frame.
