@@ -2,7 +2,7 @@ import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ComponentSummary } from '@/components/component-summary';
 import { categories } from '@/components/component-summary';
-import { parts, repairs, repairHistory, underRepair, quantityOf, stock, stockTotals } from '@/components/dashboard-data';
+import { parts, repairCases, caseTotals, inTransitUnits, isOpenCase, stock, stockTotals } from '@/components/dashboard-data';
 import { PartsMap, ROAD, STAGE, TRUCK_RUN, TRUCK_SCALE, truckRun } from '@/components/parts-map';
 afterEach(cleanup);
 describe('Contextual inventory interactions', () => {
@@ -112,29 +112,54 @@ describe('Supplied road model and single-truck movement', () => {
  });
 });
 
-describe('Inventory components and repair jobs', () => {
+const caseById = (id: string) => { const found=repairCases.find(c => c.id === id); if (!found) throw new Error(`no case ${id}`); return found; };
+describe('Inventory components and repair cases', () => {
  it('breaks every category down into individual components that add up to the dashboard figures', () => {
   for (const c of categories) expect(stockTotals(parts.filter(p => p.category === c.name),'client').total).toBe(c.quantity);
   expect(stockTotals(parts,'client')).toEqual({total:1794,available:1482,faulty:312});
   expect(stockTotals(parts,'warehouse')).toEqual({total:4626,available:4214,faulty:412});
  });
- it('lists exactly what is under repair, and counts those units as unavailable at the client site', () => {
-  expect(quantityOf(underRepair())).toBe(312);
+ it('lets parts of one case finish separately: 58 received = 12 in repair + 40 repaired + 6 total lost', () => {
+  const c=caseById('RC-2431');
+  expect(caseTotals([c])).toEqual({received:58,inRepair:12,repaired:40,lost:6});
+  expect(c.records.map(r => [r.batch,r.quantity,r.sent,r.closed,r.result])).toEqual([
+   ['B1',20,'2025-12-21','2025-12-28','Repaired'],
+   ['B2',20,'2025-12-21','2026-01-03','Repaired'],
+   ['B3',12,'2025-12-26',null,'In Repair'],
+   ['B4',6,'2025-12-21','2026-01-02','Total Lost'],
+  ]);
+ });
+ it('records a sent date for every batch, and a finish date exactly when it is repaired or lost', () => {
+  for (const r of repairCases.flatMap(c => c.records)) {
+   expect(r.sent).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+   if (r.result === 'In Repair') expect(r.closed).toBeNull();
+   else { expect(r.closed).toMatch(/^\d{4}-\d{2}-\d{2}$/); expect((r.closed ?? '') >= r.sent).toBe(true); }
+  }
+ });
+ it('reconciles all quantities with the dashboard figures', () => {
+  expect(caseTotals(repairCases)).toEqual({received:522,inRepair:312,repaired:175,lost:35});
+  expect(inTransitUnits(repairCases)).toBe(56);
+ });
+ it('counts only units still in repair as unavailable: repaired units are usable again and lost units are written off', () => {
   const module=parts.find(p => p.no === 'LM-P25-IN');
   expect(module && stock(module,'client')).toEqual({total:320,available:262,faulty:58});
+  const c=caseById('RC-2431');
+  const batch=c.records.find(r => r.batch === 'B3');
+  if (!batch || !module) throw new Error('missing sample');
+  const before={...batch};
+  Object.assign(batch,{result:'Repaired',closed:'2026-01-05'});
+  try { expect(stock(module,'client')).toEqual({total:320,available:274,faulty:46}); }
+  finally { Object.assign(batch,before); }
  });
- it('moves a job out of the under-repair list and into repair history once it is completed', () => {
-  expect(underRepair().some(r => r.stage === 'Completed')).toBe(false);
-  expect(repairHistory().every(r => r.stage === 'Completed')).toBe(true);
-  expect(quantityOf(repairHistory().filter(r => r.delivery === 'In transit to site'))).toBe(56);
-  const first=underRepair()[0];
-  if (!first) throw new Error('no active repair job');
-  const before=first.stage;
-  first.stage='Completed';
-  try {
-   expect(underRepair()).not.toContain(first);
-   expect(repairHistory()).toContain(first);
-   expect(underRepair().length+repairHistory().length).toBe(repairs.length);
-  } finally { first.stage=before; }
+ it('keeps a case under repair until its last unit is repaired or lost, then moves it to repair history', () => {
+  const c=caseById('RC-2431');
+  expect(isOpenCase(c)).toBe(true);
+  const batch=c.records.find(r => r.batch === 'B3');
+  if (!batch) throw new Error('missing batch');
+  const before={...batch};
+  Object.assign(batch,{result:'Total Lost',closed:'2026-01-05'});
+  try { expect(isOpenCase(c)).toBe(false); expect(c.id).toBe('RC-2431'); expect(c.records).toHaveLength(4); }
+  finally { Object.assign(batch,before); }
+  expect(isOpenCase(caseById('RC-2341'))).toBe(false);
  });
 });
