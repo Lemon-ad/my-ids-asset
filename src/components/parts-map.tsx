@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Box, CheckCircle2, Home, MapPin, Wrench } from 'lucide-react';
 import client from '@/assets/client-site-clean.asset.json';
-import warehouse from '@/assets/warehouse.asset.json';
+import warehouse from '@/assets/warehouse-replacement.png.asset.json';
 import repair from '@/assets/repair-centre.asset.json';
 import truckRight from '@/assets/delivery-right.asset.json';
 import road from '@/assets/road-u.png.asset.json';
