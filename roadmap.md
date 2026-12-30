@@ -1,4 +1,5 @@
 # Current tasks
-- [x] Replace only the road with the supplied shallow U-shaped model; preserve building positions and dashboard.
-- [x] Animate exactly one IDS truck along a fixed route with continuous return trips and brief endpoint stops.
-- [x] Verify road alignment, pause control, contextual location interactions, and desktop and phone appearance.
+- [x] Reduce supplied building models and separate them while preserving relative order and stock data.
+- [x] Keep the desktop sidebar fixed and scroll only the main workspace.
+- [x] Shorten the map, brighten the navy styling, and bring the bottom panels into the desktop view.
+- [x] Verify short-screen desktop visibility, hover and tap interactions, and continuous truck motion.

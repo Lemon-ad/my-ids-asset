@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Box, CheckCircle2, Home, MapPin, Wrench, Pause, Play, Truck } from 'lucide-react';
+import { Box, CheckCircle2, Home, MapPin, Wrench, Truck } from 'lucide-react';
 import client from '@/assets/client-site-clean.asset.json';
 import warehouse from '@/assets/warehouse.asset.json';
 import repair from '@/assets/repair-centre.asset.json';
@@ -63,7 +63,8 @@ export function PartsMap() {
             <svg className="road-track" viewBox="0 0 1000 333" preserveAspectRatio="none" role="img" aria-label="Illuminated logistics road with one IDS delivery truck">
               <image href={road.url} width="1000" height="333" preserveAspectRatio="none" />
               <defs><path ref={roadPath} id="delivery-path" d="M 200 218 L 800 218" /></defs>
-              <g ref={truck} className="delivery-truck" data-testid="delivery-truck" transform="translate(200 218)">
+              <g ref={truck} className="delivery-truck" data-testid="delivery-truck" transform="translate(200 218)" role="button" tabIndex={0} aria-label={ready ? (paused ? 'Play truck animation' : 'Pause truck animation') : 'IDS delivery truck'} onClick={e => { e.stopPropagation(); setPaused(!paused); }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPaused(!paused); } }}>
+                <title>{paused ? 'Select truck to resume movement' : 'Select truck to pause movement'}</title>
                 <image href={truckRight.url} x="-55" y="-82" width="110" height="86" preserveAspectRatio="none" />
               </g>
             </svg>
@@ -79,6 +80,6 @@ export function PartsMap() {
               </div>
             </div>)}
           </div>
-        <div className="map-footer"><span><Truck size={13}/> Illustrative movement <span className="footer-divider"/> Fixed map view</span><div className="map-controls">{ready && <button aria-label={paused ? 'Play truck animation' : 'Pause truck animation'} onClick={() => setPaused(!paused)}>{paused ? <Play size={14}/> : <Pause size={14}/>}</button>}</div></div>
+        <div className="map-footer"><span><Truck size={13}/> Illustrative movement <span className="footer-divider"/> Fixed map view</span></div>
   </section>;
 }

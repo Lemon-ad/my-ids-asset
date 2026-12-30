@@ -51,6 +51,11 @@ describe('Single-truck open-road movement', () => {
  it('renders exactly one truck on the supplied open road', () => {
   render(<PartsMap/>);
   expect(screen.getAllByTestId('delivery-truck')).toHaveLength(1);
+  const vehicle=screen.getByTestId('delivery-truck');
+  fireEvent.keyDown(vehicle,{key:'Enter'});
+  expect(vehicle).toHaveAttribute('aria-label','Play truck animation');
+  fireEvent.keyDown(vehicle,{key:'Enter'});
+  expect(vehicle).toHaveAttribute('aria-label','Pause truck animation');
   expect(screen.getByRole('img', { name: 'Illuminated logistics road with one IDS delivery truck' }).querySelector('#delivery-path')).toHaveAttribute('d', 'M 200 218 L 800 218');
  });
  it('stops at either end and returns continuously without teleporting', () => {
