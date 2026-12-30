@@ -31,3 +31,4 @@ use the editor.
 
 ## Dashboard architecture
 - Keep the dashboard on the TanStack home route, with independent map and category-summary presentation modules; supplied raster models are CDN asset pointers and interactive targets remain separate from artwork.
+- Use the shared DashboardFrame for dashboard and workspace detail routes so navigation, site selection, and the premium visual shell stay consistent.

@@ -13,7 +13,7 @@ export function ComponentSummary({ onDetails }: { onDetails: () => void }) {
   const active = hovered ?? selected;
   const category = active === null ? null : categories[active];
   let offset = 0;
-  return <section className="glass-card summary-card"><div className="panel-title"><h2><Box size={21}/> Component Summary <small>(By Category)</small></h2><button onClick={onDetails}>View Details <ChevronRight size={13}/></button></div>
+  return <section className="glass-card summary-card" onClick={e => { if (!(e.target as Element).closest('button, [role="button"]')) onDetails(); }}><div className="panel-title"><h2><Box size={21}/> Component Summary <small>(By Category)</small></h2><button onClick={onDetails}>View Details <ChevronRight size={13}/></button></div>
     <div className="summary-content"><div className="donut-container" onKeyDown={e => { if(e.key === 'Escape') {setSelected(null);setHovered(null);} }}>
       <svg className="donut-chart" viewBox="0 0 200 200" aria-label="Component inventory by category">
         {categories.map((item, i) => { const length = item.quantity / 1794 * 100; const start = offset; offset += length;

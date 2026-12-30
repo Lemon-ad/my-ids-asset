@@ -66,8 +66,10 @@ export function PartsMap() {
               <button className="building-target" aria-label={`Explore ${name}`} aria-expanded={active === id} onMouseEnter={() => setHovered(id)} onMouseLeave={() => setHovered(null)} onFocus={() => setHovered(id)} onBlur={() => setHovered(null)} onClick={e => { e.stopPropagation(); setHovered(null); setSelected(selected === id ? null : id); }}>
                 <span className="location-label"><Icon size={24}/><span><strong>{name}</strong><small>{subtitle}</small></span></span>
                 <img src={asset} alt={`${name} building model`} draggable={false} fetchPriority="high" />
+                <span className="platform-neon" aria-hidden="true"><img src={asset} alt="" draggable={false}/></span>
               </button>
               <div className="inventory-tooltip" role="status" aria-label={`${name} inventory`} aria-hidden={active !== id}>
+                <header>{name}<span>LOCATION INVENTORY</span></header>
                 {rows.map(([label, value], i) => <div key={label}>{i === 0 ? <Box size={16}/> : i === 1 ? <CheckCircle2 size={16}/> : <Wrench size={16}/>}<span>{label}</span><strong>{value}</strong></div>)}
               </div>
             </div>)}
