@@ -7,9 +7,9 @@ import truckRight from '@/assets/delivery-right.asset.json';
 import road from '@/assets/road-u.png.asset.json';
 
 const locations = [
-  { id: 'client', name: 'Client Site', subtitle: 'Installation & on-site stock', asset: client.url, Icon: MapPin, rows: [['Total Parts', '1,794'], ['Parts Available', '1,482'], ['Broken Parts', '312']] },
-  { id: 'warehouse', name: 'Warehouse', subtitle: 'Central stock', asset: warehouse.url, Icon: Home, rows: [['Total Parts', '4,626'], ['Parts Available', '4,214'], ['Broken Parts', '412']] },
-  { id: 'repair', name: 'Repair Centre', subtitle: 'Inspection & repair', asset: repair.url, Icon: Wrench, rows: [['Under Repair', '312'], ['Completed / In Transit', '56']] },
+  { id: 'client', name: 'Client Site', subtitle: 'Installation & on-site stock', asset: client.url, Icon: MapPin, page: 'My Inventory', rows: [['Total Parts', '1,794'], ['Parts Available', '1,482'], ['Broken Parts', '312']] },
+  { id: 'warehouse', name: 'Warehouse', subtitle: 'Central stock', asset: warehouse.url, Icon: Home, page: 'My Inventory', rows: [['Total Parts', '4,626'], ['Parts Available', '4,214'], ['Broken Parts', '412']] },
+  { id: 'repair', name: 'Repair Centre', subtitle: 'Inspection & repair', asset: repair.url, Icon: Wrench, page: 'Repair Tracking', rows: [['Under Repair', '312'], ['Completed / In Transit', '56']] },
 ];
 
 // The map is a fixed blueprint measured from the reference screenshot: a 1000 x 290.7 stage in which the
@@ -34,7 +34,10 @@ export function truckRun(milliseconds: number, run: TruckRun, scale = 1) {
   return { x: run.from + distance, y: run.y, opacity: Math.max(0, Math.min(1, distance / fade, (length - distance) / fade)) };
 }
 
-export function PartsMap() {
+// Clicking a building opens its page. On a touch screen the first tap only reveals the stock card (there is
+// no hover there), and a second tap on the same building opens the page.
+export function PartsMap({ onOpen }: { onOpen?: (id: string) => void }) {
+  const touched = useRef(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
@@ -67,8 +70,8 @@ export function PartsMap() {
           <div className="scene-stage" data-testid="scene-stage">
             <div className="scene-aura" />
             <img className="road-model" data-testid="road-model" src={road.url} alt="Illuminated U-shaped logistics road linking the three locations" style={roadBox} draggable={false}/>
-            {locations.map(({ id, name, subtitle, asset, Icon, rows }) => <div key={id} className={`location location-${id} ${active === id ? 'is-active' : ''}`}>
-              <button className="building-target" aria-label={`Explore ${name}`} aria-expanded={active === id} onMouseEnter={() => setHovered(id)} onMouseLeave={() => setHovered(null)} onFocus={() => setHovered(id)} onBlur={() => setHovered(null)} onClick={e => { e.stopPropagation(); setHovered(null); setSelected(selected === id ? null : id); }}>
+            {locations.map(({ id, name, subtitle, asset, Icon, rows, page }) => <div key={id} className={`location location-${id} ${active === id ? 'is-active' : ''}`}>
+              <button className="building-target" aria-label={`Explore ${name}`} aria-expanded={active === id} onMouseEnter={() => setHovered(id)} onMouseLeave={() => setHovered(null)} onFocus={() => setHovered(id)} onBlur={() => setHovered(null)} onTouchStart={() => { touched.current = true; }} onClick={e => { e.stopPropagation(); const tap = touched.current; touched.current = false; setHovered(null); if (tap && selected !== id) { setSelected(id); return; } setSelected(null); onOpen?.(id); }}>
                 <span className="location-label"><Icon size={24}/><span><strong>{name}</strong><small>{subtitle}</small></span></span>
                 <img src={asset} alt={`${name} building model`} draggable={false} fetchPriority="high" />
                 <span className="platform-neon" aria-hidden="true"><img src={asset} alt="" draggable={false}/></span>
@@ -76,6 +79,7 @@ export function PartsMap() {
               <div className="inventory-tooltip" role="status" aria-label={`${name} inventory`} aria-hidden={active !== id}>
                 <header>{name}<span>LOCATION INVENTORY</span></header>
                 {rows.map(([label, value], i) => <div key={label}>{i === 0 ? <Box size={16}/> : i === 1 ? <CheckCircle2 size={16}/> : <Wrench size={16}/>}<span>{label}</span><strong>{value}</strong></div>)}
+                <p className="tooltip-action">Open {page} ›</p>
               </div>
             </div>)}
             <svg className="truck-stage" viewBox={`0 0 ${STAGE.width} ${STAGE.height}`} role="group" aria-label="One IDS delivery truck on the road">
