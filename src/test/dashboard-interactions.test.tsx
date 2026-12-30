@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ComponentSummary } from '@/components/component-summary';
-import { PartsMap } from '@/components/parts-map';
+import { PartsMap, deliveryPosition } from '@/components/parts-map';
 afterEach(cleanup);
 describe('Contextual inventory interactions', () => {
  it('keeps building details hidden by default and reveals distinct location figures only while active', () => {
@@ -44,5 +44,29 @@ describe('Contextual inventory interactions', () => {
   expect(screen.getByRole('status')).toHaveTextContent('Power Systems17% (306 Parts)');
   fireEvent.click(segment);
   expect(screen.queryByRole('status')).not.toBeInTheDocument();
+ });
+});
+
+describe('Single-truck open-road movement', () => {
+ it('renders exactly one truck on the supplied open road', () => {
+  render(<PartsMap/>);
+  expect(screen.getAllByTestId('delivery-truck')).toHaveLength(1);
+  expect(screen.getByRole('img', { name: 'Illuminated logistics road with one IDS delivery truck' }).querySelector('#delivery-path')).toHaveAttribute('d', 'M 200 218 L 800 218');
+ });
+ it('stops at either end and returns continuously without teleporting', () => {
+  expect(deliveryPosition(0).progress).toBe(0);
+  expect(deliveryPosition(11000).progress).toBeCloseTo(.5);
+  expect(deliveryPosition(22000).progress).toBe(1);
+  expect(deliveryPosition(23999).progress).toBe(1);
+  expect(deliveryPosition(24000)).toEqual({ progress: 1, returning: true });
+  expect(deliveryPosition(35000).progress).toBeCloseTo(.5);
+  expect(deliveryPosition(46000).progress).toBe(0);
+  expect(deliveryPosition(48000).progress).toBe(0);
+  for (let t = 0; t < 96000; t += 100) {
+   const current = deliveryPosition(t).progress;
+   expect(current).toBeGreaterThanOrEqual(0);
+   expect(current).toBeLessThanOrEqual(1);
+   expect(Math.abs(deliveryPosition(t + 100).progress - current)).toBeLessThan(.008);
+  }
  });
 });

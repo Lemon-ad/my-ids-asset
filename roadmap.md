@@ -1,5 +1,4 @@
 # Current tasks
-- [x] Enlarge the existing logistics scene and tighten the road loop without replacing assets.
-- [x] Refine contextual neon outlines and floating location cards.
-- [x] Make compact KPIs and bottom links navigate to dedicated inventory, repair, and movement pages.
-- [x] Check desktop visibility, mobile interactions, navigation, and truck motion.
+- [x] Replace only the road with the supplied shallow U-shaped model; preserve building positions and dashboard.
+- [x] Animate exactly one IDS truck along a fixed route with continuous return trips and brief endpoint stops.
+- [x] Verify road alignment, pause control, contextual location interactions, and desktop and phone appearance.
