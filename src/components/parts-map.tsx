@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
-import { Box, CheckCircle2, Home, MapPin, Wrench, Plus, Minus, Maximize, Pause, Play, Truck } from 'lucide-react';
-import client from '@/assets/client-site.asset.json';
+import { Box, CheckCircle2, Home, MapPin, Wrench, Pause, Play, Truck } from 'lucide-react';
+import client from '@/assets/client-site-clean.asset.json';
 import warehouse from '@/assets/warehouse.asset.json';
 import repair from '@/assets/repair-centre.asset.json';
 import road from '@/assets/road-loop.asset.json';
@@ -19,21 +18,42 @@ export function PartsMap() {
   const [selected, setSelected] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
   const [ready, setReady] = useState(false);
-  const truckSvg = useRef<SVGSVGElement>(null);
-  useEffect(() => { if (paused) truckSvg.current?.pauseAnimations(); else truckSvg.current?.unpauseAnimations(); }, [paused]);
+  const roadPath = useRef<SVGPathElement>(null);
+  const trucks = useRef<(SVGImageElement | null)[]>([]);
+  const elapsed = useRef(0);
+  useEffect(() => {
+    const path = roadPath.current;
+    if (!ready || paused || !path || typeof path.getTotalLength !== 'function') return;
+    const length = path.getTotalLength();
+    let frame = 0;
+    let previous: number | null = null;
+    const move = (now: number) => {
+      if (previous !== null) elapsed.current += Math.min(now - previous, 80);
+      previous = now;
+      trucks.current.forEach((truck, i) => {
+        if (!truck) return;
+        const distance = ((elapsed.current / 60000 + i / 2) % 1) * length;
+        const point = path.getPointAtLength(distance);
+        const next = path.getPointAtLength((distance + 2) % length);
+        truck.setAttribute('transform', `translate(${point.x} ${point.y})`);
+        truck.setAttribute('href', next.x >= point.x ? truckRight.url : truckLeft.url);
+      });
+      frame = requestAnimationFrame(move);
+    };
+    frame = requestAnimationFrame(move);
+    return () => cancelAnimationFrame(frame);
+  }, [ready, paused]);
   useEffect(() => { setReady(true); setPaused(window.matchMedia('(prefers-reduced-motion: reduce)').matches); }, []);
   const active = hovered ?? selected;
   return <section className="map-section" aria-label="Interactive parts movement map" onKeyDown={e => { if (e.key === 'Escape') { setSelected(null); setHovered(null); } }}>
     <div className="map-heading"><span><span className="status-dot" /> PARTS MOVEMENT MAP</span><span className="map-hint">Hover or tap a location to explore</span></div>
-    <TransformWrapper initialScale={1} minScale={1} maxScale={2.5} wheel={{ step: 0.035 }} panning={{ excluded: ['button'] }} doubleClick={{ disabled: true }}>
-      {({ zoomIn, zoomOut, resetTransform }) => <>
-        <TransformComponent wrapperClass="map-viewport" contentClass="map-transform">
+
           <div className="logistics-scene" data-testid="logistics-scene" onClick={() => setSelected(null)}>
             <div className="scene-aura" />
-            <img className="road-model" src={road.url} alt="Illuminated road connecting the three locations" draggable={false} />
-            <svg ref={truckSvg} className={`truck-layer ${paused ? 'paused' : ''}`} viewBox="0 0 1000 370" aria-label="Illustrative delivery trucks">
-              <defs><path id="delivery-path" d="M 442 292 L 644 292 Q 713 292 692 252 L 678 226 Q 653 188 680 179 Q 692 165 646 165 L 347 165 Q 287 165 296 204 Q 306 219 278 245 Q 242 292 318 292 Z" /></defs>
-              {[0, 1].map(i => <g key={i} className="delivery-truck"><animateMotion dur="48s" begin={`${i * -24}s`} repeatCount="indefinite"><mpath href="#delivery-path" /></animateMotion><image href={truckRight.url} x="-38" y="-32" width="76" height="37"><animate attributeName="href" values={`${truckRight.url};${truckRight.url};${truckLeft.url};${truckLeft.url};${truckRight.url}`} keyTimes="0;0.25;0.4;0.85;1" calcMode="discrete" dur="48s" begin={`${i * -24}s`} repeatCount="indefinite"/></image></g>)}
+            <svg className="road-track" viewBox="0 0 1000 333" preserveAspectRatio="none" role="img" aria-label="Illuminated road with illustrative delivery trucks">
+              <image href={road.url} width="1000" height="333" preserveAspectRatio="none" />
+              <defs><path ref={roadPath} id="delivery-path" d="M 240 27 L 750 27 C 820 27 890 52 890 102 C 890 153 940 163 940 213 C 940 260 864 277 800 277 L 220 277 C 125 277 60 252 60 212 C 60 166 120 154 120 103 C 120 51 171 27 240 27 Z" /></defs>
+              {[0, 1].map(i => <image key={i} ref={element => { trucks.current[i] = element; }} className="delivery-truck" href={i === 0 ? truckRight.url : truckLeft.url} x="-50" y="-46" width="100" height="48" transform={i === 0 ? 'translate(300 27)' : 'translate(700 277)'} />)}
             </svg>
             {locations.map(({ id, name, subtitle, asset, Icon, rows }) => <div key={id} className={`location location-${id} ${active === id ? 'is-active' : ''}`}>
               <button className="building-target" aria-label={`Explore ${name}`} aria-expanded={active === id} onMouseEnter={() => setHovered(id)} onMouseLeave={() => setHovered(null)} onFocus={() => setHovered(id)} onBlur={() => setHovered(null)} onClick={e => { e.stopPropagation(); setHovered(null); setSelected(selected === id ? null : id); }}>
@@ -45,9 +65,6 @@ export function PartsMap() {
               </div>
             </div>)}
           </div>
-        </TransformComponent>
-        <div className="map-footer"><span><Truck size={13}/> Illustrative movement <span className="footer-divider"/> Scroll to zoom · Drag to pan</span><div className="map-controls">{ready && <button aria-label={paused ? 'Play truck animation' : 'Pause truck animation'} onClick={() => setPaused(!paused)}>{paused ? <Play size={14}/> : <Pause size={14}/>}</button>}<button aria-label="Zoom in" onClick={() => zoomIn(0.15)}><Plus size={15}/></button><button aria-label="Zoom out" onClick={() => zoomOut(0.15)}><Minus size={15}/></button><button aria-label="Reset map view" onClick={() => resetTransform()}><Maximize size={14}/></button></div></div>
-      </>}
-    </TransformWrapper>
+        <div className="map-footer"><span><Truck size={13}/> Illustrative movement <span className="footer-divider"/> Fixed map view</span><div className="map-controls">{ready && <button aria-label={paused ? 'Play truck animation' : 'Pause truck animation'} onClick={() => setPaused(!paused)}>{paused ? <Play size={14}/> : <Pause size={14}/>}</button>}</div></div>
   </section>;
 }

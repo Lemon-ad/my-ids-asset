@@ -3,8 +3,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ComponentSummary } from '@/components/component-summary';
 import { PartsMap } from '@/components/parts-map';
 afterEach(cleanup);
-Object.defineProperty(SVGSVGElement.prototype, 'pauseAnimations', {value: () => {}});
-Object.defineProperty(SVGSVGElement.prototype, 'unpauseAnimations', {value: () => {}});
 describe('Contextual inventory interactions', () => {
  it('keeps building details hidden by default and reveals distinct location figures only while active', () => {
   render(<PartsMap/>);
