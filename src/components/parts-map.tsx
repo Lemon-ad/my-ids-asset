@@ -16,8 +16,8 @@ type RoadAnchors = { client: RoadPoint; warehouse: RoadPoint; repair: RoadPoint;
 const TILT = 0.66; // ground-plane depth is foreshortened by the same camera tilt as the building platforms
 const n = (value: number) => Math.round(value * 100) / 100;
 
-// Road geometry in scene units (scene is 1000 wide). Ground coordinates: x as on screen, y = depth from the
-// loop's back edge towards the viewer; screen y = backY + TILT * ground y.
+// Reference road: one shallow U between the outer platforms, with a short warehouse access.
+// Ground coordinates are projected by screen y = backY + TILT * ground y.
 export function roadNetwork(anchors: RoadAnchors, sceneHeight: number, unit = 1) {
   const fullBand = Math.max(16, 8 * unit);
   // On very short maps the whole road is scaled down rather than pushed beneath the platforms or out of the map.
@@ -25,9 +25,9 @@ export function roadNetwork(anchors: RoadAnchors, sceneHeight: number, unit = 1)
   const band = cramped ? fullBand * 0.8 : fullBand;
   const width = band / TILT;
   const slab = band * 0.3;
-  const corner = width * 1.5;
-  const left = anchors.client.x - corner - width * 1.1;
-  const right = anchors.repair.x + corner + width * 1.1;
+  const corner = width * 2.5;
+  const left = anchors.client.x;
+  const right = anchors.repair.x;
   const frontLimit = sceneHeight - 1 - slab - band / 2;
   const backIdeal = anchors.floor + band / 2 + 3;
   const minDepth = band * 2.3;
@@ -35,20 +35,18 @@ export function roadNetwork(anchors: RoadAnchors, sceneHeight: number, unit = 1)
   const screenDepth = Math.min(Math.max(room, minDepth), band * 4.4);
   const backY = room >= minDepth ? backIdeal : frontLimit - minDepth;
   const depth = screenDepth / TILT;
-  const r = Math.min(corner, depth / 2);
-  const loop = `M ${n(left + r)} ${n(depth)} H ${n(right - r)} A ${n(r)} ${n(r)} 0 0 0 ${n(right)} ${n(depth - r)} V ${n(r)} A ${n(r)} ${n(r)} 0 0 0 ${n(right - r)} 0 H ${n(left + r)} A ${n(r)} ${n(r)} 0 0 0 ${n(left)} ${n(r)} V ${n(depth - r)} A ${n(r)} ${n(r)} 0 0 0 ${n(left + r)} ${n(depth)} Z`;
-  const branches = [anchors.client, anchors.warehouse, anchors.repair].map(point => {
-    const length = Math.max((backY - point.y) / TILT, width * 0.4);
-    return { x: point.x, length, fillet: Math.min(width * 0.95, length) };
-  });
-  const branchPaths = branches.map(({ x, length, fillet }) => `M ${n(x)} 0 V ${n(-length)} M ${n(x - fillet)} 0 A ${n(fillet)} ${n(fillet)} 0 0 0 ${n(x)} ${n(-fillet)} M ${n(x + fillet)} 0 A ${n(fillet)} ${n(fillet)} 0 0 1 ${n(x)} ${n(-fillet)}`).join(' ');
-  const branchLanes = branches.filter(branch => branch.length > width * 0.7).map(({ x, length }) => `M ${n(x)} ${n(-width / 2)} V ${n(-length)}`).join(' ');
-  const span = right - left;
+  const r = Math.min(corner, (right - left) * 0.16);
+  const clientY = (anchors.client.y - backY) / TILT;
+  const repairY = (anchors.repair.y - backY) / TILT;
+  const loop = `M ${n(left)} ${n(clientY)} C ${n(left + r * 0.45)} ${n(clientY + (depth - clientY) * 0.45)} ${n(left + r * 0.25)} ${n(depth)} ${n(left + r)} ${n(depth)} H ${n(right - r)} C ${n(right - r * 0.25)} ${n(depth)} ${n(right - r * 0.45)} ${n(repairY + (depth - repairY) * 0.45)} ${n(right)} ${n(repairY)}`;
+  const warehouseY = (anchors.warehouse.y - backY) / TILT;
+  const branchPaths = `M ${n(anchors.warehouse.x)} ${n(warehouseY)} V ${n(depth)}`;
+  const branchLanes = `M ${n(anchors.warehouse.x)} ${n(warehouseY)} V ${n(depth - width / 2)}`;
+  const span = right - left - r * 2;
   const chevrons = [
-    { x: left + span * 0.3, y: depth, reverse: false }, { x: left + span * 0.7, y: depth, reverse: false },
-    { x: left + span * 0.3, y: 0, reverse: true }, { x: left + span * 0.7, y: 0, reverse: true },
+    { x: left + r + span * 0.2, y: depth, reverse: false }, { x: left + r + span * 0.8, y: depth, reverse: false },
   ];
-  return { height: sceneHeight, backY, depth, width, slab, left, right, radius: r, loop, branches, branchPaths, branchLanes, chevrons, truckScale: band / 14, run: { from: left + r, to: right - r, y: backY + TILT * depth } };
+  return { height: sceneHeight, backY, depth, width, slab, left, right, radius: r, loop, branchPaths, branchLanes, chevrons, truckScale: band / 14, run: { from: left + r, to: right - r, y: backY + TILT * depth } };
 }
 
 // One fixed truck view on the long front straight: constant speed, same lane line, and a soft fade at both
