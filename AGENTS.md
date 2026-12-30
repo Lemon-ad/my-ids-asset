@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Dashboard architecture
+- Keep the dashboard on the TanStack home route, with independent map and category-summary presentation modules; supplied raster models are CDN asset pointers and interactive targets remain separate from artwork.
