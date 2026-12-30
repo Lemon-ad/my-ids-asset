@@ -1,4 +1,4 @@
 # Current tasks
-- [x] Reconstruct one continuous road through measured access points at all three platforms.
-- [x] Preserve building positions and dashboard layout; match asphalt, ground depth and blue edges.
-- [x] Verify full-path truck movement and platform connections on desktop and phone.
+- [x] Replace the wavy road with a measured rounded-rectangle loop and three access branches.
+- [x] Move the single truck around the closed loop, facing its direction of travel.
+- [x] Verify loop, branch joins and truck centring on desktop and phone.

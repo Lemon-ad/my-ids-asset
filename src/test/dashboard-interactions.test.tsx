@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ComponentSummary } from '@/components/component-summary';
-import { PartsMap, deliveryPosition, connectedRoadPath } from '@/components/parts-map';
+import { PartsMap, loopProgress, roadNetwork, truckHeading } from '@/components/parts-map';
 vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
 afterEach(cleanup);
 describe('Contextual inventory interactions', () => {
@@ -48,8 +48,9 @@ describe('Contextual inventory interactions', () => {
  });
 });
 
-describe('Single-truck open-road movement', () => {
- it('renders exactly one truck on the supplied open road', () => {
+describe('Loop road and single-truck circulation', () => {
+ const anchors={client:{x:215,y:185},warehouse:{x:560,y:157},repair:{x:800,y:182},floor:203};
+ it('renders exactly one truck on one closed loop path, paused and resumed from the truck itself', () => {
   render(<PartsMap/>);
   expect(screen.getAllByTestId('delivery-truck')).toHaveLength(1);
   const vehicle=screen.getByTestId('delivery-truck');
@@ -57,31 +58,42 @@ describe('Single-truck open-road movement', () => {
   expect(vehicle).toHaveAttribute('aria-label','Play truck animation');
   fireEvent.keyDown(vehicle,{key:'Enter'});
   expect(vehicle).toHaveAttribute('aria-label','Pause truck animation');
-  expect(screen.getByRole('img', { name: 'Illuminated logistics road with one IDS delivery truck' }).querySelector('#delivery-path')).toHaveAttribute('d', connectedRoadPath({x:235,y:200},{x:540,y:175},{x:765,y:200}));
+  const path=screen.getByRole('img', { name: 'Illuminated logistics loop road with one IDS delivery truck' }).querySelector('#delivery-path')?.getAttribute('d') ?? '';
+  expect(path).toBe(roadNetwork(anchors,285).loop);
  });
- it('stops at either end and returns continuously without teleporting', () => {
-  expect(deliveryPosition(0).progress).toBe(0);
-  expect(deliveryPosition(11000).progress).toBeCloseTo(.5);
-  expect(deliveryPosition(22000).progress).toBe(1);
-  expect(deliveryPosition(23999).progress).toBe(1);
-  expect(deliveryPosition(24000)).toEqual({ progress: 1, returning: true });
-  expect(deliveryPosition(35000).progress).toBeCloseTo(.5);
-  expect(deliveryPosition(46000).progress).toBe(0);
-  expect(deliveryPosition(48000).progress).toBe(0);
-  for (let t = 0; t < 96000; t += 100) {
-   const current = deliveryPosition(t).progress;
-   expect(current).toBeGreaterThanOrEqual(0);
-   expect(current).toBeLessThanOrEqual(1);
-   expect(Math.abs(deliveryPosition(t + 100).progress - current)).toBeLessThan(.008);
-  }
+ it('builds a closed rounded-rectangle loop of constant width in front of the platforms', () => {
+  const road=roadNetwork(anchors,285);
+  expect(road.loop.match(/M /g)).toHaveLength(1);
+  expect(road.loop).toMatch(/ Z$/);
+  expect(road.loop.match(/ A /g)).toHaveLength(4);
+  expect(road.loop).not.toMatch(/[CQL] /);
+  expect(road.radius).toBeGreaterThan(road.width);
+  expect(road.backY-road.width*0.66/2).toBeGreaterThan(anchors.floor);
+  expect(road.left).toBeLessThan(anchors.client.x);
+  expect(road.right).toBeGreaterThan(anchors.repair.x);
  });
-});
-
-it('constructs one continuous road through all three platform access coordinates', () => {
- const path=connectedRoadPath({x:220,y:180},{x:550,y:165},{x:790,y:185});
- expect(path).toMatch(/^M 220 180 C/);
- expect(path).toContain('550 165 C 592 165');
- expect(path).toMatch(/790 185$/);
- expect(path.match(/M /g)).toHaveLength(1);
- expect(path).not.toContain(' L ');
+ it('joins three access branches from the loop to each platform access point', () => {
+  const road=roadNetwork(anchors,285);
+  expect(road.branches).toHaveLength(3);
+  [anchors.client,anchors.warehouse,anchors.repair].forEach((point,index)=>{
+   const branch=road.branches[index];
+   expect(branch?.x).toBe(point.x);
+   expect(road.backY-(branch?.length ?? 0)*0.66).toBeCloseTo(point.y);
+   expect((branch?.x ?? 0)-(branch?.fillet ?? 0)).toBeGreaterThanOrEqual(road.left+road.radius);
+   expect((branch?.x ?? 0)+(branch?.fillet ?? 0)).toBeLessThanOrEqual(road.right-road.radius);
+  });
+ });
+ it('circulates at constant speed and wraps at the same point without teleporting', () => {
+  expect(loopProgress(0)).toBe(0);
+  expect(loopProgress(10000)).toBeCloseTo(.25);
+  expect(loopProgress(40000)).toBe(0);
+  for (let t = 0; t < 39900; t += 100) expect(loopProgress(t + 100) - loopProgress(t)).toBeCloseTo(.0025);
+ });
+ it('turns the truck to face its direction of travel', () => {
+  expect(truckHeading(1,0)).toBe(0);
+  expect(truckHeading(0,1)).toBe(2);
+  expect(truckHeading(-1,0)).toBe(4);
+  expect(truckHeading(0,-1)).toBe(6);
+  expect(truckHeading(1,-1)).toBe(7);
+ });
 });
