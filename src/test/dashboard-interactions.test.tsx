@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ComponentSummary } from '@/components/component-summary';
-import { PartsMap, loopProgress, roadNetwork, truckHeading } from '@/components/parts-map';
+import { PartsMap, roadNetwork, truckRun } from '@/components/parts-map';
 vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
 afterEach(cleanup);
 describe('Contextual inventory interactions', () => {
@@ -50,7 +50,7 @@ describe('Contextual inventory interactions', () => {
 
 describe('Loop road and single-truck circulation', () => {
  const anchors={client:{x:252,y:171.5},warehouse:{x:560,y:157},repair:{x:765,y:178},floor:203};
- it('renders exactly one truck on one closed loop path, paused and resumed from the truck itself', () => {
+ it('renders exactly one fixed truck view on one closed loop road, paused and resumed from the truck itself', () => {
   render(<PartsMap/>);
   expect(screen.getAllByTestId('delivery-truck')).toHaveLength(1);
   const vehicle=screen.getByTestId('delivery-truck');
@@ -58,7 +58,8 @@ describe('Loop road and single-truck circulation', () => {
   expect(vehicle).toHaveAttribute('aria-label','Play truck animation');
   fireEvent.keyDown(vehicle,{key:'Enter'});
   expect(vehicle).toHaveAttribute('aria-label','Pause truck animation');
-  const path=screen.getByRole('img', { name: 'Illuminated logistics loop road with one IDS delivery truck' }).querySelector('#delivery-path')?.getAttribute('d') ?? '';
+  expect(vehicle.querySelectorAll('image')).toHaveLength(1);
+  const path=screen.getByRole('img', { name: 'Illuminated logistics loop road with one IDS delivery truck' }).querySelector('#road-loop')?.getAttribute('d') ?? '';
   expect(path).toBe(roadNetwork(anchors,285).loop);
  });
  it('builds a closed rounded-rectangle loop of constant width in front of the platforms', () => {
@@ -83,17 +84,29 @@ describe('Loop road and single-truck circulation', () => {
    expect((branch?.x ?? 0)+(branch?.fillet ?? 0)).toBeLessThanOrEqual(road.right-road.radius);
   });
  });
- it('circulates at constant speed and wraps at the same point without teleporting', () => {
-  expect(loopProgress(0)).toBe(0);
-  expect(loopProgress(10000)).toBeCloseTo(.25);
-  expect(loopProgress(40000)).toBe(0);
-  for (let t = 0; t < 39900; t += 100) expect(loopProgress(t + 100) - loopProgress(t)).toBeCloseTo(.0025);
+ it('keeps the truck on the front straight at constant speed, level and centred on the lane', () => {
+  const road=roadNetwork(anchors,285);
+  let previous=truckRun(0,road.run,road.truckScale);
+  for (let t = 100; t < 60000; t += 100) {
+   const now=truckRun(t,road.run,road.truckScale);
+   expect(now.y).toBe(road.run.y);
+   expect(now.x).toBeGreaterThanOrEqual(road.left+road.radius);
+   expect(now.x).toBeLessThanOrEqual(road.right-road.radius);
+   if (now.x > previous.x) expect(now.x-previous.x).toBeCloseTo(3*road.truckScale);
+   previous=now;
+  }
  });
- it('turns the truck to face its direction of travel', () => {
-  expect(truckHeading(1,0)).toBe(0);
-  expect(truckHeading(0,1)).toBe(2);
-  expect(truckHeading(-1,0)).toBe(4);
-  expect(truckHeading(0,-1)).toBe(6);
-  expect(truckHeading(1,-1)).toBe(7);
+ it('restarts each lap only while fully faded out, so the truck never visibly jumps', () => {
+  const road=roadNetwork(anchors,285);
+  let previous=truckRun(0,road.run,road.truckScale);
+  let laps=0;
+  for (let t = 16; t < 60000; t += 16) {
+   const now=truckRun(t,road.run,road.truckScale);
+   if (now.x < previous.x) { laps++; expect(previous.opacity).toBeLessThan(.03); expect(now.opacity).toBeLessThan(.03); }
+   else expect(Math.abs(now.opacity-previous.opacity)).toBeLessThan(.03);
+   previous=now;
+  }
+  expect(laps).toBeGreaterThan(1);
+  expect(truckRun(0,road.run,road.truckScale).opacity).toBe(1);
  });
 });
