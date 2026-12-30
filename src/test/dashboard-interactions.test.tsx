@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, cleanup } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ComponentSummary } from '@/components/component-summary';
-import { PartsMap, deliveryPosition } from '@/components/parts-map';
+import { PartsMap, deliveryPosition, connectedRoadPath } from '@/components/parts-map';
+vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
 afterEach(cleanup);
 describe('Contextual inventory interactions', () => {
  it('keeps building details hidden by default and reveals distinct location figures only while active', () => {
@@ -56,7 +57,7 @@ describe('Single-truck open-road movement', () => {
   expect(vehicle).toHaveAttribute('aria-label','Play truck animation');
   fireEvent.keyDown(vehicle,{key:'Enter'});
   expect(vehicle).toHaveAttribute('aria-label','Pause truck animation');
-  expect(screen.getByRole('img', { name: 'Illuminated logistics road with one IDS delivery truck' }).querySelector('#delivery-path')).toHaveAttribute('d', 'M 200 218 L 800 218');
+  expect(screen.getByRole('img', { name: 'Illuminated logistics road with one IDS delivery truck' }).querySelector('#delivery-path')).toHaveAttribute('d', connectedRoadPath({x:235,y:200},{x:540,y:175},{x:765,y:200}));
  });
  it('stops at either end and returns continuously without teleporting', () => {
   expect(deliveryPosition(0).progress).toBe(0);
@@ -74,4 +75,13 @@ describe('Single-truck open-road movement', () => {
    expect(Math.abs(deliveryPosition(t + 100).progress - current)).toBeLessThan(.008);
   }
  });
+});
+
+it('constructs one continuous road through all three platform access coordinates', () => {
+ const path=connectedRoadPath({x:220,y:180},{x:550,y:165},{x:790,y:185});
+ expect(path).toMatch(/^M 220 180 C/);
+ expect(path).toContain('550 165 C 592 165');
+ expect(path).toMatch(/790 185$/);
+ expect(path.match(/M /g)).toHaveLength(1);
+ expect(path).not.toContain(' L ');
 });

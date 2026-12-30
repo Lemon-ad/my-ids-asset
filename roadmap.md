@@ -1,5 +1,4 @@
 # Current tasks
-- [x] Reduce supplied building models and separate them while preserving relative order and stock data.
-- [x] Keep the desktop sidebar fixed and scroll only the main workspace.
-- [x] Shorten the map, brighten the navy styling, and bring the bottom panels into the desktop view.
-- [x] Verify short-screen desktop visibility, hover and tap interactions, and continuous truck motion.
+- [x] Reconstruct one continuous road through measured access points at all three platforms.
+- [x] Preserve building positions and dashboard layout; match asphalt, ground depth and blue edges.
+- [x] Verify full-path truck movement and platform connections on desktop and phone.
