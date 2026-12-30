@@ -49,7 +49,7 @@ describe('Contextual inventory interactions', () => {
 });
 
 describe('Loop road and single-truck circulation', () => {
- const anchors={client:{x:252,y:171.5},warehouse:{x:560,y:157},repair:{x:765,y:178},floor:203};
+ const anchors={client:{x:266,y:156.5},warehouse:{x:500,y:190},repair:{x:737,y:161}};
  it('renders exactly one fixed truck view on the reference road, paused and resumed from the truck itself', () => {
   render(<PartsMap/>);
   expect(screen.getAllByTestId('delivery-truck')).toHaveLength(1);
@@ -62,28 +62,27 @@ describe('Loop road and single-truck circulation', () => {
   const path=screen.getByRole('img', { name: 'Illuminated logistics loop road with one IDS delivery truck' }).querySelector('#road-loop')?.getAttribute('d') ?? '';
   expect(path).toBe(roadNetwork(anchors,285).loop);
  });
- it('builds the reference U-shaped road with two smooth bends and no rear return lane', () => {
+ it('builds the reference road as one wide shallow U with two smooth bends, no side branches and no return lane', () => {
   const road=roadNetwork(anchors,285);
+  expect(road).not.toHaveProperty('branchPaths');
   expect(road.loop.match(/M /g)).toHaveLength(1);
-  expect(road.loop).not.toMatch(/Z/);
+  expect(road.loop).not.toMatch(/Z| V /);
   expect(road.loop.match(/ C /g)).toHaveLength(2);
   expect(road.loop.match(/ H /g)).toHaveLength(1);
+  expect(road.band).toBeGreaterThanOrEqual(24);
   expect(road.radius).toBeGreaterThan(road.width);
-  expect(road.backY-road.width*0.66/2).toBeGreaterThan(anchors.floor);
-  expect(road.left).toBe(anchors.client.x);
-  expect(road.right).toBe(anchors.repair.x);
+  expect(road.run.to-road.run.from).toBeGreaterThan((road.right-road.left)*0.6);
  });
- it('meets both outer platforms directly and connects the warehouse to the front straight', () => {
+ it('starts inside the Client Site platform, runs along the Warehouse front edge and ends inside the Repair Centre platform', () => {
   const road=roadNetwork(anchors,285);
   const numbers=road.loop.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
   expect(numbers[0]).toBe(anchors.client.x);
   expect(road.backY+(numbers[1] ?? 0)*0.66).toBeCloseTo(anchors.client.y,1);
   expect(numbers.at(-2)).toBe(anchors.repair.x);
   expect(road.backY+(numbers.at(-1) ?? 0)*0.66).toBeCloseTo(anchors.repair.y,1);
-  const branch=road.branchPaths.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
-  expect(branch[0]).toBe(anchors.warehouse.x);
-  expect(road.backY+(branch[1] ?? 0)*0.66).toBeCloseTo(anchors.warehouse.y,1);
-  expect(branch[2]).toBeCloseTo(road.depth,1);
+  expect(road.run.y-road.band/2).toBeCloseTo(anchors.warehouse.y,1);
+  expect(road.run.y).toBeGreaterThan(Math.max(anchors.client.y,anchors.repair.y)+road.band);
+  expect(road.run.y+road.band/2+road.slab).toBeLessThan(285);
  });
  it('keeps the truck on the front straight at constant speed, level and centred on the lane', () => {
   const road=roadNetwork(anchors,285);

@@ -1,4 +1,3 @@
 # Current tasks
-- [x] Replace the rectangular ring with the reference's broad U-shaped foreground road.
-- [x] Preserve the approved truck animation and all building/dashboard presentation.
-- [x] Verify road connections and movement at desktop and phone sizes.
+- [x] Rebuild the road as the reference's wide shallow U running along the Warehouse front, with no vertical branch.
+- [x] Check it at desktop and phone sizes with the approved truck motion unchanged.

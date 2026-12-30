@@ -12,41 +12,36 @@ const locations = [
 ];
 
 type RoadPoint = { x: number; y: number };
-type RoadAnchors = { client: RoadPoint; warehouse: RoadPoint; repair: RoadPoint; floor: number };
+type RoadAnchors = { client: RoadPoint; warehouse: RoadPoint; repair: RoadPoint };
 const TILT = 0.66; // ground-plane depth is foreshortened by the same camera tilt as the building platforms
 const n = (value: number) => Math.round(value * 100) / 100;
 
-// Reference road: one shallow U between the outer platforms, with a short warehouse access.
+// Reference road: one wide, shallow U. It leaves the Client Site platform, drops through one smooth bend
+// onto a long straight that runs directly along the Warehouse platform's front edge, then rises through a
+// mirrored bend into the Repair Centre platform. Nothing else: no side lanes and no return lane.
 // Ground coordinates are projected by screen y = backY + TILT * ground y.
 export function roadNetwork(anchors: RoadAnchors, sceneHeight: number, unit = 1) {
-  const fullBand = Math.max(16, 8 * unit);
-  // On very short maps the whole road is scaled down rather than pushed beneath the platforms or out of the map.
-  const cramped = sceneHeight - 1 - fullBand * 0.8 - (anchors.floor + fullBand / 2 + 3) < fullBand * 2.3;
-  const band = cramped ? fullBand * 0.8 : fullBand;
+  const fullBand = Math.max(24, 11 * unit);
+  const top = Math.max(anchors.client.y, anchors.repair.y);
+  // The straight's back edge tucks under the warehouse front edge, and always sits below both outer joins.
+  const centre = (size: number) => Math.max(anchors.warehouse.y + size / 2, top + size * 0.6);
+  const limit = (size: number) => sceneHeight - 1 - size * 0.3 - size / 2;
+  // On very short maps the whole road is scaled down rather than pushed out of the map.
+  const band = centre(fullBand) > limit(fullBand) ? fullBand * 0.8 : fullBand;
   const width = band / TILT;
   const slab = band * 0.3;
-  const corner = width * 2.5;
   const left = anchors.client.x;
   const right = anchors.repair.x;
-  const frontLimit = sceneHeight - 1 - slab - band / 2;
-  const backIdeal = anchors.floor + band / 2 + 3;
-  const minDepth = band * 2.3;
-  const room = frontLimit - backIdeal;
-  const screenDepth = Math.min(Math.max(room, minDepth), band * 4.4);
-  const backY = room >= minDepth ? backIdeal : frontLimit - minDepth;
-  const depth = screenDepth / TILT;
-  const r = Math.min(corner, (right - left) * 0.16);
+  const straight = Math.min(centre(band), Math.max(limit(band), top + band * 0.6));
+  const backY = Math.min(anchors.client.y, anchors.repair.y) - band;
+  const depth = (straight - backY) / TILT;
+  const r = Math.min(width * 2.5, (right - left) * 0.17);
   const clientY = (anchors.client.y - backY) / TILT;
   const repairY = (anchors.repair.y - backY) / TILT;
-  const loop = `M ${n(left)} ${n(clientY)} C ${n(left + r * 0.45)} ${n(clientY + (depth - clientY) * 0.45)} ${n(left + r * 0.25)} ${n(depth)} ${n(left + r)} ${n(depth)} H ${n(right - r)} C ${n(right - r * 0.25)} ${n(depth)} ${n(right - r * 0.45)} ${n(repairY + (depth - repairY) * 0.45)} ${n(right)} ${n(repairY)}`;
-  const warehouseY = (anchors.warehouse.y - backY) / TILT;
-  const branchPaths = `M ${n(anchors.warehouse.x)} ${n(warehouseY)} V ${n(depth)}`;
-  const branchLanes = `M ${n(anchors.warehouse.x)} ${n(warehouseY)} V ${n(depth - width / 2)}`;
+  const loop = `M ${n(left)} ${n(clientY)} C ${n(left + r * 0.45)} ${n(clientY + (depth - clientY) * 0.55)} ${n(left + r * 0.4)} ${n(depth)} ${n(left + r)} ${n(depth)} H ${n(right - r)} C ${n(right - r * 0.4)} ${n(depth)} ${n(right - r * 0.45)} ${n(repairY + (depth - repairY) * 0.55)} ${n(right)} ${n(repairY)}`;
   const span = right - left - r * 2;
-  const chevrons = [
-    { x: left + r + span * 0.2, y: depth, reverse: false }, { x: left + r + span * 0.8, y: depth, reverse: false },
-  ];
-  return { height: sceneHeight, backY, depth, width, slab, left, right, radius: r, loop, branchPaths, branchLanes, chevrons, truckScale: band / 14, run: { from: left + r, to: right - r, y: backY + TILT * depth } };
+  const chevrons = [{ x: left + r + span * 0.22, y: depth }, { x: left + r + span * 0.78, y: depth }];
+  return { height: sceneHeight, backY, depth, band, width, slab, left, right, radius: r, loop, chevrons, truckScale: band / 17, run: { from: left + r, to: right - r, y: straight } };
 }
 
 // One fixed truck view on the long front straight: constant speed, same lane line, and a soft fade at both
@@ -60,7 +55,7 @@ export function truckRun(milliseconds: number, run: TruckRun, scale = 1) {
   return { x: run.from + distance, y: run.y, opacity: Math.max(0, Math.min(1, distance / fade, (length - distance) / fade)) };
 }
 
-const defaultAnchors: RoadAnchors = { client: { x: 252, y: 171.5 }, warehouse: { x: 560, y: 157 }, repair: { x: 765, y: 178 }, floor: 203 };
+const defaultAnchors: RoadAnchors = { client: { x: 266, y: 156.5 }, warehouse: { x: 500, y: 190 }, repair: { x: 737, y: 161 } };
 
 export function PartsMap() {
   const [hovered, setHovered] = useState<string | null>(null);
@@ -82,13 +77,11 @@ export function PartsMap() {
         const scale = 1000 / bounds.width;
         return { x: (box.left - bounds.left + box.width * x) * scale, y: (box.top - bounds.top + box.height * y) * scale };
       };
-      // Access points sit just inside each platform's front edge, so every branch ends beneath its platform.
-      const client = anchor('client', .85, .831);
-      const warehouse = anchor('warehouse', .675, .872);
-      const repair = anchor('repair', .2, .871);
-      const clientFloor = anchor('client', .5, 1);
-      const repairFloor = anchor('repair', .5, 1);
-      if (client && warehouse && repair && clientFloor && repairFloor) setGeometry(roadNetwork({ client, warehouse, repair, floor: Math.max(clientFloor.y, repairFloor.y) }, bounds.height / bounds.width * 1000, 1000 / bounds.width));
+      // The outer joins sit just inside each platform's inner corner; the warehouse point is its front edge.
+      const client = anchor('client', .9, .75);
+      const warehouse = anchor('warehouse', .5, .95);
+      const repair = anchor('repair', .1, .76);
+      if (client && warehouse && repair) setGeometry(roadNetwork({ client, warehouse, repair }, bounds.height / bounds.width * 1000, 1000 / bounds.width));
     };
     const observer = new ResizeObserver(measure);
     observer.observe(container);
@@ -126,18 +119,16 @@ export function PartsMap() {
             <svg className="connected-road" viewBox={`0 0 1000 ${geometry.height}`} preserveAspectRatio="none" role="img" aria-label="Illuminated logistics loop road with one IDS delivery truck" data-run={`${n(geometry.run.from)} ${n(geometry.run.to)} ${n(geometry.run.y)}`}>
               <defs>
                 <path id="road-loop" d={geometry.loop}/>
-                <path id="road-network" d={`${geometry.loop} ${geometry.branchPaths}`}/>
               </defs>
-              <g transform={`translate(0 ${n(geometry.backY + geometry.slab + 3)}) scale(1 ${TILT})`}><use href="#road-network" className="road-shadow" strokeWidth={n(geometry.width + 4)}/></g>
-              <g transform={`translate(0 ${n(geometry.backY + geometry.slab)}) scale(1 ${TILT})`}><use href="#road-network" className="road-slab" strokeWidth={n(geometry.width)}/></g>
-              <g transform={`translate(0 ${n(geometry.backY + geometry.slab / 2)}) scale(1 ${TILT})`}><use href="#road-network" className="road-slab" strokeWidth={n(geometry.width)}/></g>
+              <g transform={`translate(0 ${n(geometry.backY + geometry.slab + 3)}) scale(1 ${TILT})`}><use href="#road-loop" className="road-shadow" strokeWidth={n(geometry.width + 4)}/></g>
+              <g transform={`translate(0 ${n(geometry.backY + geometry.slab)}) scale(1 ${TILT})`}><use href="#road-loop" className="road-slab" strokeWidth={n(geometry.width)}/></g>
+              <g transform={`translate(0 ${n(geometry.backY + geometry.slab / 2)}) scale(1 ${TILT})`}><use href="#road-loop" className="road-slab" strokeWidth={n(geometry.width)}/></g>
               <g transform={`translate(0 ${n(geometry.backY)}) scale(1 ${TILT})`} data-testid="road-ground">
-                <use href="#road-network" className="road-edge-glow" strokeWidth={n(geometry.width + 2)}/>
-                <use href="#road-network" className="road-edge" strokeWidth={n(geometry.width)}/>
-                <use href="#road-network" className="road-asphalt" strokeWidth={n(geometry.width - 4.5)}/>
-                <use href="#road-loop" className="road-lane" strokeWidth="1.6"/>
-                <path d={geometry.branchLanes} className="road-lane" strokeWidth="1.6"/>
-                {geometry.chevrons.map(({ x, y, reverse }) => <g key={`${reverse}-${x}`} className="road-chevron" transform={`translate(${n(x)} ${n(y)}) scale(${reverse ? -1 : 1} 1) scale(${n(geometry.width / 25.5)})`}>
+                <use href="#road-loop" className="road-edge-glow" strokeWidth={n(geometry.width + 2)}/>
+                <use href="#road-loop" className="road-edge" strokeWidth={n(geometry.width)}/>
+                <use href="#road-loop" className="road-asphalt" strokeWidth={n(geometry.width - 4.5)}/>
+                <use href="#road-loop" className="road-lane" strokeWidth="2"/>
+                {geometry.chevrons.map(({ x, y }) => <g key={x} className="road-chevron" transform={`translate(${n(x)} ${n(y)}) scale(${n(geometry.width / 25.5)})`}>
                   <line x1="-9" x2="9" className="road-chevron-base"/>
                   <polyline points="-7,-5.5 -1.5,0 -7,5.5"/><polyline points="0.5,-5.5 6,0 0.5,5.5"/>
                 </g>)}
