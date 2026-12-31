@@ -5,7 +5,7 @@ import { ComponentSummary } from '@/components/component-summary';
 import { DashboardFrame } from '@/components/dashboard-frame';
 import { activityCategory, activityLog, activityTime, partName } from '@/components/dashboard-data';
 export const Route = createFileRoute('/')({
-  head: () => ({ meta: [{title: 'IDS Beyond Media — Client Dashboard'}, {name: 'description',content: 'Interactive LED asset inventory, repair tracking and parts movement dashboard.'}, {property:'og:title',content:'IDS Client Dashboard'}, {property:'og:description',content:'Explore LED inventory and contextual parts movement.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}] }),
+  head: () => ({ meta: [{title: 'IDS Beyond Media - My Asset'}, {name: 'description',content: 'Track LED modules, repairs and parts movement across your client sites and warehouse.'}, {property:'og:title',content:'IDS Beyond Media - My Asset'}, {property:'og:description',content:'Interactive LED asset inventory, repair tracking and parts movement dashboard.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}] }),
   component: Dashboard,
 });
 function Dashboard() {
