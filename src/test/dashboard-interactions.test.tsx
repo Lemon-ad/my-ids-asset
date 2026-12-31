@@ -2,7 +2,7 @@ import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ComponentSummary } from '@/components/component-summary';
 import { categories } from '@/components/component-summary';
-import { parts, repairCases, caseTotals, inTransitUnits, isOpenCase, searchParts, stock, stockTotals } from '@/components/dashboard-data';
+import { inventoryRows, parts, repairCases, caseTotals, inTransitUnits, isOpenCase, searchParts, stock, stockTotals } from '@/components/dashboard-data';
 import { PartsMap, ROAD, STAGE, TRUCK_RUN, TRUCK_SCALE, truckRun } from '@/components/parts-map';
 afterEach(cleanup);
 describe('Contextual inventory interactions', () => {
@@ -125,6 +125,20 @@ describe('Inventory components and repair cases', () => {
   expect(searchParts(parts,'receiving card').map(p => p.no)).toEqual(['RC-A8']);
   expect(searchParts(parts,'power systems').map(p => p.no)).toEqual(['PS-5V40','PS-5V60','PD-BOX','SP-220']);
   expect(searchParts(parts,'not a real component')).toEqual([]);
+ });
+ it('shows separate location quantities in All Location without double-counting stock', () => {
+  const module = parts.find(p => p.no === 'LM-P25-IN');
+  if (!module) throw new Error('missing sample');
+  expect(inventoryRows(module, 'all')).toEqual([
+   {location:'client',label:'Client Site',total:320,available:262,faulty:58},
+   {location:'warehouse',label:'Warehouse',total:860,available:790,faulty:70},
+  ]);
+  for (const item of parts) {
+   const rows = inventoryRows(item, 'all');
+   expect(rows.reduce((sum, row) => sum + row.total, 0)).toBe(stock(item, 'all').total);
+   expect(inventoryRows(item, 'client').map(row => row.location)).toEqual(['client']);
+   expect(inventoryRows(item, 'warehouse').map(row => row.location)).toEqual(['warehouse']);
+  }
  });
  it('lets parts of one case finish separately: 58 received = 12 in repair + 40 repaired + 6 total lost', () => {
   const c=caseById('RC-2431');

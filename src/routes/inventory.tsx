@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { Box, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import { DashboardFrame } from '@/components/dashboard-frame';
 import { categories } from '@/components/component-summary';
-import { parts, searchParts, stock, stockTotals } from '@/components/dashboard-data';
+import { inventoryRows, parts, searchParts, stockTotals } from '@/components/dashboard-data';
 export const Route = createFileRoute('/inventory')({
   validateSearch: z.object({ status: z.string().optional(), location: z.string().optional(), category: z.string().optional(), q: z.string().optional() }),
   head: () => ({meta:[{title:'My Inventory — IDS Beyond Media'},{name:'description',content:'All locations, client site and warehouse stock, searchable by category and individual component.'},{property:'og:title',content:'My Inventory — IDS Beyond Media'},{property:'og:description',content:'Search every location and open any category to see the exact components in stock.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),
@@ -34,7 +34,7 @@ function Inventory() {
     <Link className="back-link" to="/"><ChevronLeft size={15}/> Back to dashboard</Link>
     <nav className="view-tabs" aria-label="Stock location">
       <Link to="/inventory" search={{location:'all', ...filter, ...text}} aria-current={site === 'all' ? 'page' : undefined}>All Location</Link>
-      <Link to="/inventory" search={{...filter, ...text}} aria-current={site === 'client' ? 'page' : undefined}>Client Site</Link>
+      <Link to="/inventory" search={{location:'client', ...filter, ...text}} aria-current={site === 'client' ? 'page' : undefined}>Client Site</Link>
       <Link to="/inventory" search={{location:'warehouse', ...filter, ...text}} aria-current={site === 'warehouse' ? 'page' : undefined}>Warehouse</Link>
     </nav>
     <div className="inventory-overview">
@@ -48,19 +48,19 @@ function Inventory() {
         <input type="text" role="searchbox" inputMode="search" aria-label="Search inventory" placeholder="Search components, part numbers or categories" autoComplete="off" value={q ?? ''} onChange={event => setQuery(event.target.value)}/>
         {q && <button type="button" aria-label="Clear inventory search" onClick={() => setQuery('')}><X size={16}/></button>}
       </div>
-      {visibleParts.length === 0 ? <div className="inventory-empty" role="status">No components match “{query}”.<br/><small>Try a component name, part number or category.</small></div> : <div className={`stock-table ${available ? 'show-available' : ''}`} role="table" aria-label={`${locationName} components by category`}>
-        <div className="stock-row stock-head" role="row"><span role="columnheader">Component</span><span role="columnheader">Total</span><span role="columnheader">Available</span><span role="columnheader">{faultyLabel}</span></div>
+      {visibleParts.length === 0 ? <div className="inventory-empty" role="status">No components match “{query}”.<br/><small>Try a component name, part number or category.</small></div> : <div className={`stock-table ${site === 'all' ? 'with-location' : ''} ${available ? 'show-available' : ''}`} role="table" aria-label={`${locationName} components by category`}>
+        <div className="stock-row stock-head" role="row"><span role="columnheader">Component</span>{site === 'all' && <span role="columnheader" className="stock-location">Location</span>}<span role="columnheader">Total</span><span role="columnheader">Available</span><span role="columnheader">{faultyLabel}</span></div>
         {categories.map(c => {
           const items = visibleParts.filter(p => p.category === c.name);
           if (items.length === 0) return null;
           const sums = stockTotals(items, site);
           const expanded = query.length > 0 || category === c.name;
           return <div key={c.name} className="stock-group" role="rowgroup">
-            <Link role="row" className={`stock-row stock-category ${expanded ? 'is-open' : ''}`} to="/inventory" search={query ? {...place, ...filter, category:c.name} : {...place, ...filter, ...(expanded ? {} : {category: c.name})}} resetScroll={false} aria-expanded={expanded} aria-label={`${c.name}: ${items.length} components`}><span role="cell">{expanded ? <ChevronDown size={15}/> : <ChevronRight size={15}/>}<i style={{background:c.color}}/><b>{c.name}</b><small>{items.length} component{items.length === 1 ? '' : 's'}</small></span><span role="cell">{count(sums.total)}</span><span role="cell">{count(sums.available)}</span><span role="cell">{count(sums.faulty)}</span></Link>
-            {expanded && items.map(item => { const s = stock(item, site); return <div key={item.no} role="row" className="stock-row stock-part"><span role="cell"><b>{item.name}</b><small>{item.no}</small></span><span role="cell">{count(s.total)}</span><span role="cell">{count(s.available)}</span><span role="cell">{count(s.faulty)}</span></div>; })}
+            <Link role="row" className={`stock-row stock-category ${expanded ? 'is-open' : ''}`} to="/inventory" search={query ? {...place, ...filter, category:c.name} : {...place, ...filter, ...(expanded ? {} : {category: c.name})}} resetScroll={false} aria-expanded={expanded} aria-label={`${c.name}: ${items.length} components`}><span role="cell">{expanded ? <ChevronDown size={15}/> : <ChevronRight size={15}/>}<i style={{background:c.color}}/><b>{c.name}</b><small>{items.length} component{items.length === 1 ? '' : 's'}</small></span>{site === 'all' && <span role="cell" className="stock-location">Both locations</span>}<span role="cell">{count(sums.total)}</span><span role="cell">{count(sums.available)}</span><span role="cell">{count(sums.faulty)}</span></Link>
+            {expanded && items.flatMap(item => inventoryRows(item, site).map(s => <div key={`${item.no}-${s.location}`} role="row" className="stock-row stock-part"><span role="cell"><b>{item.name}</b><small>{item.no}</small></span>{site === 'all' && <span role="cell" className="stock-location">{s.label}</span>}<span role="cell">{count(s.total)}</span><span role="cell">{count(s.available)}</span><span role="cell">{count(s.faulty)}</span></div>))}
           </div>;
         })}
-        <div className="stock-row stock-foot" role="row"><span role="cell">{query ? 'Matching components' : 'All components'}</span><span role="cell">{count(tableTotals.total)}</span><span role="cell">{count(tableTotals.available)}</span><span role="cell">{count(tableTotals.faulty)}</span></div>
+        <div className="stock-row stock-foot" role="row"><span role="cell">{query ? 'Matching components' : 'All components'}</span>{site === 'all' && <span role="cell" className="stock-location">Both locations</span>}<span role="cell">{count(tableTotals.total)}</span><span role="cell">{count(tableTotals.available)}</span><span role="cell">{count(tableTotals.faulty)}</span></div>
       </div>}
       {site === 'client' && <Link className="detail-action" to="/repair-tracking">See what is under repair</Link>}
     </section>

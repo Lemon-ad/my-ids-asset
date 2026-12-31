@@ -113,6 +113,12 @@ export function stockTotals(items: Part[], location: StockLocation) {
   return { total: sum(rows.map(r => r.total)), available: sum(rows.map(r => r.available)), faulty: sum(rows.map(r => r.faulty)) };
 }
 
+// The combined view keeps quantities separated so every component has a real stock location.
+export function inventoryRows(item: Part, location: StockLocation) {
+  const locations: ('client' | 'warehouse')[] = location === 'all' ? ['client', 'warehouse'] : [location];
+  return locations.map(place => ({ location: place, label: place === 'client' ? 'Client Site' : 'Warehouse', ...stock(item, place) }));
+}
+
 // Find components by their name, part number or category. A category match includes every component in it.
 export function searchParts(items: Part[], query: string) {
   const normalized = query.trim().toLowerCase();
