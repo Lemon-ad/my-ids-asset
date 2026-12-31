@@ -173,3 +173,48 @@ export const activityCount = (key: ActivityCategory) => activityLog.filter(a => 
 export const activityTime = (iso: string) => `${new Date(`${iso}:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })} · ${iso.slice(11)}`;
 // Where the units went: one place when they stayed put (replacements, installations), otherwise from → to.
 export const activityRoute = (a: Activity) => a.from === a.to ? a.to : `${a.from} → ${a.to}`;
+
+// Sample identities only. The original ID stays stable; a separate code exists only after repair.
+export function repairUnits(c: RepairCase, r: RepairRecord) {
+  return Array.from({ length: r.quantity }, (_, i) => ({
+    id: `DEMO-MID-${c.id.slice(3)}-${r.batch}-${String(i + 1).padStart(3, '0')}`,
+    // Free-text examples, not a format imposed on staff-entered codes.
+    code: r.result === 'Repaired' && c.part.startsWith('LM-') ? `${r.batch === 'B2' ? 'Riverside blue' : 'Checked panel /'} ${c.id.slice(3)} ${String(i + 1).padStart(3, '0')}` : null,
+  }));
+}
+export function activityBatches(a: Activity) {
+  const c = repairCases.find(item => item.id === a.ref && item.part === a.part);
+  if (!c) return [];
+  return c.records.filter(r => a.category === 'sent' ? r.sent === a.at.slice(0, 10) :
+    r.closed === a.at.slice(0, 10) && r.result === (a.category === 'repaired' ? 'Repaired' : 'Not Repairable'))
+    .map(r => ({ batch: r.batch, units: repairUnits(c, r).map(u => ({ ...u, code: a.category === 'repaired' ? u.code : null })) }));
+}
+function dateSearch(iso: string) {
+  const date = iso.slice(0, 10), [year, month, day] = date.split('-');
+  return [date, `${day}/${month}/${year}`, `${year}/${month}/${day}`,
+    new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }),
+    new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })].join(' ');
+}
+function matchesSearch(fields: string[], query: string) {
+  const text = fields.join(' ').toLowerCase();
+  const needle = query.trim().toLowerCase();
+  const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  const namedDate = needle.match(/^([a-z]+)\s+(\d{1,2}),?\s+(\d{4})$/) ?? needle.match(/^(\d{1,2})\s+([a-z]+)\s+(\d{4})$/);
+  if (namedDate) {
+    const monthFirst = /^[a-z]/.test(namedDate[1] ?? '');
+    const month = months.indexOf((namedDate[monthFirst ? 1 : 2] ?? '').slice(0, 3)) + 1;
+    const day = namedDate[monthFirst ? 2 : 1] ?? '';
+    if (month) return text.includes(`${namedDate[3]}-${String(month).padStart(2, '0')}-${day.padStart(2, '0')}`);
+  }
+  return needle.split(/\s+/).every(word => text.includes(word));
+}
+export function searchRepairCases(cases: RepairCase[], query: string) {
+  return cases.filter(c => matchesSearch([c.id, c.part, partName(c.part), partCategory(c.part), c.fault,
+    ...c.records.flatMap(r => [r.batch, `${c.id}-${r.batch}`, r.note, r.result, dateSearch(r.sent), r.closed ? dateSearch(r.closed) : '',
+      ...repairUnits(c, r).flatMap(u => [u.id, u.code ?? ''])])], query));
+}
+export function searchActivities(activities: Activity[], query: string) {
+  return activities.filter(a => matchesSearch([a.id, activityCategory(a.category).label, a.part, partName(a.part), partCategory(a.part),
+    a.detail, a.ref ?? '', a.from, a.to, dateSearch(a.at),
+    ...activityBatches(a).flatMap(b => [b.batch, ...b.units.flatMap(u => [u.id, u.code ?? ''])])], query));
+}

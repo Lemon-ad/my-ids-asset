@@ -280,6 +280,23 @@ a.detail-metric:hover{border-color:color-mix(in oklch,var(--primary) 70%,transpa
 .case-search:focus-within{border-color:var(--primary)}
 .case-search input{flex:1;min-width:0;height:36px;background:none;border:0;outline:0;color:var(--foreground);font-size:12px}
 .case-search input::placeholder{color:var(--muted-foreground)}
+.case-search button{display:flex;flex-shrink:0;color:var(--muted-foreground)}
+.case-tools .case-search{max-width:none;flex-basis:380px}
+.search-help{margin:10px 22px;font-size:10px;color:var(--muted-foreground);line-height:1.6}
+.activity-tools{display:grid;grid-template-columns:minmax(240px,.65fr) minmax(0,1.35fr);gap:14px;padding:18px;margin-bottom:18px;max-width:1050px}
+.activity-tools label{display:block;font-size:11px;color:var(--muted-foreground);margin-bottom:7px}
+.activity-tools .case-search{max-width:none}
+.activity-tools p{grid-column:1/-1;margin:0;font-size:10px;color:var(--muted-foreground)}
+.activity-dropdown button{font-size:12px;border-color:var(--border);background:var(--panel-depth)}
+[role=option] [data-radix-select-item-text],.activity-dropdown button>span{display:inline-flex;align-items:center;gap:8px}
+.module-identifiers{margin-top:7px;font-size:10px;max-width:280px}
+.module-identifiers summary{cursor:pointer;color:var(--primary);line-height:1.6}
+.identifier-list{max-height:160px;overflow:auto;margin-top:7px;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--panel-depth)}
+.identifier-list>span{display:block;font-size:10px;line-height:1.7;overflow-wrap:anywhere;margin:0 0 5px;color:var(--muted-foreground)}
+.identifier-list b{font-size:10px;font-weight:500;color:var(--foreground)}
+.case-records{overflow-x:auto}
+.case-records table{min-width:640px}
+@media(max-width:760px){.activity-tools{grid-template-columns:minmax(0,1fr);padding:14px}.module-identifiers{max-width:100%}.search-help{margin-inline:12px}}
 .case-filters{display:flex;flex-wrap:wrap;gap:6px}
 .chip{--chip:var(--muted-foreground);display:inline-block;font-style:normal;font-size:11px;line-height:1.2;padding:5px 11px;border-radius:99px;white-space:nowrap;color:var(--chip);background:color-mix(in oklch,var(--chip) 12%,transparent);border:1px solid color-mix(in oklch,var(--chip) 35%,transparent);transition:background .2s,border-color .2s}
 .chip-open{--chip:var(--amber)}.chip-repaired{--chip:var(--green)}.chip-lost{--chip:var(--coral)}

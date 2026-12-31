@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { z } from 'zod';
-import { Wrench, CheckCircle2, ChevronRight, ChevronDown, XCircle, Truck, Search } from 'lucide-react';
+import { Wrench, CheckCircle2, ChevronRight, ChevronDown, XCircle, Truck, Search, X } from 'lucide-react';
 import { DashboardFrame } from '@/components/dashboard-frame';
-import { caseTotals, inTransitUnits, isOpenCase, partCategory, partName, repairCases, type RepairCase, type RepairResult } from '@/components/dashboard-data';
+import { caseTotals, inTransitUnits, isOpenCase, partCategory, partName, repairCases, repairUnits, searchRepairCases, type RepairCase, type RepairResult } from '@/components/dashboard-data';
 export const Route = createFileRoute('/repair-tracking')({
   validateSearch: z.object({ view: z.string().optional(), status: z.string().optional(), q: z.string().optional() }),
   head: () => ({meta:[{title:'Repair Tracking — IDS Beyond Media'},{name:'description',content:'Every repair case by batch: what is still in repair, what was repaired, what could not be repaired, and when.'},{property:'og:title',content:'Repair Tracking — IDS Beyond Media'},{property:'og:description',content:'Track each repair case by batch, with sent and completion dates.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),
@@ -33,11 +33,9 @@ function RepairTracking() {
   const status = statuses.find(s => s.key === search.status) ?? statuses[0];
   const q = search.q ?? '';
   const params = (nextView: string, nextStatus: string) => ({ ...(nextView === 'open' ? {} : { view: nextView }), ...(nextStatus ? { status: nextStatus } : {}), ...(q ? { q } : {}) });
-  const needle = q.trim().toLowerCase();
-  const shown = repairCases
+  const shown = searchRepairCases(repairCases, q)
     .filter(c => view === 'all' || (view === 'open') === isOpenCase(c))
-    .filter(c => !status?.result || c.records.some(r => r.result === status.result))
-    .filter(c => !needle || `${c.id} ${c.part} ${partName(c.part)} ${partCategory(c.part)} ${c.fault}`.toLowerCase().includes(needle));
+    .filter(c => !status?.result || c.records.some(r => r.result === status.result));
   const all = caseTotals(repairCases);
   const totals = caseTotals(shown);
   const openCount = repairCases.filter(isOpenCase).length;
@@ -54,13 +52,14 @@ function RepairTracking() {
     <nav className="view-tabs" aria-label="Repair lists">{views.map(([key, label]) => <Link key={key} to="/repair-tracking" search={params(key, status?.key ?? '')} resetScroll={false} aria-current={view === key ? 'page' : undefined}>{label}</Link>)}</nav>
     <section className="glass-card detail-panel"><div className="panel-title"><h2><Wrench size={20}/> {views.find(v => v[0] === view)?.[1]}</h2><span className="detail-note">Select a case to see each batch, its result and its dates</span></div>
       <div className="case-tools">
-        <label className="case-search"><Search size={15}/><input type="search" aria-label="Search repair cases" placeholder="Search component, case no. or fault" value={q} onChange={e => { void navigate({ to: '.', search: prev => ({ ...prev, q: e.target.value || undefined }), replace: true, resetScroll: false }); }}/></label>
+        <label className="case-search"><Search size={15}/><input type="text" role="searchbox" inputMode="search" autoComplete="off" aria-label="Search repair cases" placeholder="Part, module ID / code, date, batch or repair code" value={q} onChange={e => { void navigate({ to: '.', search: prev => ({ ...prev, q: e.target.value || undefined }), replace: true, resetScroll: false }); }}/>{q && <button type="button" aria-label="Clear repair search" onClick={() => { void navigate({ to: '.', search: prev => ({ ...prev, q: undefined }), replace: true, resetScroll: false }); }}><X size={15}/></button>}</label>
         <div className="case-filters" role="group" aria-label="Filter by result">{statuses.map(s => <Link key={s.key} to="/repair-tracking" search={params(view, s.key)} resetScroll={false} className={`chip chip-${s.result ? tone(s.result) : 'all'}`} aria-current={status?.key === s.key ? 'true' : undefined}>{s.label}</Link>)}</div>
       </div>
+      <p className="search-help">Search sent or completion dates: 2025-12-29, 29/12/2025 or Dec 29 2025. Module IDs and post-repair codes are sample data.</p>
       <div className="case-table">
         <div className="case-row case-head" aria-hidden="true"><span>Component</span><span>Received</span><span>In repair</span><span>Repaired</span><span>Not repairable</span><span>Progress</span><span>Sent to repair</span><span>Completed / not repairable</span></div>
         {shown.length === 0 && <p className="case-empty">No repair cases match this search and filter.</p>}
-        {shown.map(c => { const t = caseTotals([c]); const dates = caseDates(c); const isOpen = expanded.includes(c.id); const closedShare = Math.round((t.repaired + t.lost) / t.received * 100);
+        {shown.map(c => { const t = caseTotals([c]); const dates = caseDates(c); const isOpen = q.trim().length > 0 || expanded.includes(c.id); const closedShare = Math.round((t.repaired + t.lost) / t.received * 100);
           return <article key={c.id} className={`case ${isOpen ? 'is-open' : ''}`}>
             <button type="button" className="case-row" aria-expanded={isOpen} aria-controls={`records-${c.id}`} aria-label={`${partName(c.part)}, case ${c.id}: ${t.received} received, ${t.inRepair} in repair, ${t.repaired} repaired, ${t.lost} not repairable`} onClick={() => toggle(c.id)}>
               <span className="case-name">{isOpen ? <ChevronDown size={15}/> : <ChevronRight size={15}/>}<span><b>{partName(c.part)}</b><small>{c.id} · {partCategory(c.part)}</small></span></span>
@@ -74,9 +73,9 @@ function RepairTracking() {
             </button>
             {isOpen && <div className="case-records" id={`records-${c.id}`}>
               <p>Fault reported: <b>{c.fault}</b> · Part no. {c.part}</p>
-              <table aria-label={`Repair records for case ${c.id}`}><thead><tr><th scope="col">Batch</th><th scope="col">Qty</th><th scope="col">Sent to repair</th><th scope="col">Completed / not repairable</th><th scope="col">Result</th></tr></thead>
-                <tbody>{c.records.map(r => <tr key={r.batch}><td>{r.batch}</td><td>{r.quantity}</td><td>{day(r.sent)}</td><td>{r.closed ? day(r.closed) : '—'}</td><td><em className={`chip chip-${tone(r.result)}`}>{r.result}</em><small>{r.note}</small></td></tr>)}</tbody>
-                <tfoot><tr><td>Total</td><td>{t.received}</td><td colSpan={3}>{t.inRepair} in repair · {t.repaired} repaired · {t.lost} not repairable</td></tr></tfoot>
+              <table aria-label={`Repair records for case ${c.id}`}><thead><tr><th scope="col">Batch</th><th scope="col">Qty</th><th scope="col">Sent to repair</th><th scope="col">Completed / not repairable</th><th scope="col">Result</th><th scope="col">Module / unit identifiers</th></tr></thead>
+                <tbody>{c.records.map(r => <tr key={r.batch}><td>{r.batch}</td><td>{r.quantity}</td><td>{day(r.sent)}</td><td>{r.closed ? day(r.closed) : '—'}</td><td><em className={`chip chip-${tone(r.result)}`}>{r.result}</em><small>{r.note}</small></td><td><details className="module-identifiers" open={q.trim() ? true : undefined}><summary>{r.quantity} IDs{r.result === 'Repaired' && c.part.startsWith('LM-') ? ' & module codes' : ''}</summary><div className="identifier-list">{repairUnits(c, r).map(u => <span key={u.id}>ID: <b>{u.id}</b>{u.code && <> · Module code: <b>{u.code}</b></>}</span>)}</div></details></td></tr>)}</tbody>
+                <tfoot><tr><td>Total</td><td>{t.received}</td><td colSpan={4}>{t.inRepair} in repair · {t.repaired} repaired · {t.lost} not repairable</td></tr></tfoot>
               </table>
             </div>}
           </article>; })}
