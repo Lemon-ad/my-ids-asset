@@ -29,21 +29,21 @@ export const parts: Part[] = [
 
 // Repair cases. One case (one delivery of a component to the Repair Centre) is split into batches, and each
 // batch carries its own quantity, outcome and dates, so parts of a case can finish on different days.
-// Dates are ISO days: `sent` is when the batch went to repair, `closed` when it was repaired or declared a
-// total loss (null while it is still in repair).
-export type RepairResult = 'In Repair' | 'Repaired' | 'Total Lost';
+// Dates are ISO days: `sent` is when the batch went to repair, `closed` when it was repaired or declared
+// not repairable (null while it is still in repair).
+export type RepairResult = 'In Repair' | 'Repaired' | 'Not Repairable';
 export type RepairRecord = { batch: string; quantity: number; sent: string; closed: string | null; result: RepairResult; note: string };
 export type RepairCase = { id: string; part: string; fault: string; records: RepairRecord[] };
 type Draft = Omit<RepairRecord, 'batch'>;
 const IN_TRANSIT = 'In transit to site';
 const open = (quantity: number, sent: string, stage: string): Draft => ({ quantity, sent, closed: null, result: 'In Repair', note: stage });
 const fixed = (quantity: number, sent: string, closed: string, delivery = 'Returned to site'): Draft => ({ quantity, sent, closed, result: 'Repaired', note: delivery });
-const lost = (quantity: number, sent: string, closed: string, reason: string): Draft => ({ quantity, sent, closed, result: 'Total Lost', note: reason });
+const lost = (quantity: number, sent: string, closed: string, reason: string): Draft => ({ quantity, sent, closed, result: 'Not Repairable', note: reason });
 const repairCase = (id: string, partNo: string, fault: string, ...records: Draft[]): RepairCase => ({ id, part: partNo, fault, records: records.map((r, i) => ({ batch: `B${i + 1}`, ...r })) });
 export const repairCases: RepairCase[] = [
   repairCase('RC-2436', 'LM-P25-IN', 'Colour shift after power surge', open(46, '2025-12-29', 'Diagnosing')),
-  repairCase('RC-2431', 'LM-P25-IN', 'Dead pixels / colour shift', fixed(20, '2025-12-21', '2025-12-28'), fixed(20, '2025-12-21', '2026-01-03'), open(12, '2025-12-26', 'Repairing'), lost(6, '2025-12-21', '2026-01-02', 'Burnt driver ICs, beyond repair')),
-  repairCase('RC-2430', 'LM-P39-OUT', 'Water ingress damage', open(52, '2025-12-22', 'Diagnosing'), lost(8, '2025-12-22', '2025-12-30', 'Corroded beyond repair')),
+  repairCase('RC-2431', 'LM-P25-IN', 'Dead pixels / colour shift', fixed(20, '2025-12-21', '2025-12-28'), fixed(20, '2025-12-21', '2026-01-03'), open(12, '2025-12-26', 'Repairing'), lost(6, '2025-12-21', '2026-01-02', 'Burnt driver ICs')),
+  repairCase('RC-2430', 'LM-P39-OUT', 'Water ingress damage', open(52, '2025-12-22', 'Diagnosing'), lost(8, '2025-12-22', '2025-12-30', 'Corroded by water')),
   repairCase('RC-2428', 'LM-LEFT', 'Faulty LED rows', open(12, '2025-12-15', 'Testing')),
   repairCase('RC-2427', 'CP-500', 'Bent frame, broken locks', fixed(10, '2025-12-18', '2025-12-29'), open(20, '2025-12-18', 'Repairing')),
   repairCase('RC-2426', 'MM-LOUV', 'Cracked mask', open(8, '2025-12-28', 'Received')),
@@ -67,7 +67,7 @@ export const repairCases: RepairCase[] = [
   repairCase('RC-2391', 'LM-P25-IN', 'Dead pixels', lost(3, '2025-12-09', '2025-12-20', 'Cracked circuit board'), fixed(24, '2025-12-09', '2025-12-29', IN_TRANSIT)),
   repairCase('RC-2387', 'PS-5V40', 'No output voltage', fixed(16, '2025-12-08', '2025-12-28', IN_TRANSIT)),
   repairCase('RC-2384', 'HB-75', 'Damaged connectors', fixed(12, '2025-12-08', '2025-12-28', IN_TRANSIT)),
-  repairCase('RC-2370', 'LM-P39-OUT', 'Water ingress damage', lost(5, '2025-12-02', '2025-12-15', 'Corroded beyond repair'), fixed(30, '2025-12-02', '2025-12-22')),
+  repairCase('RC-2370', 'LM-P39-OUT', 'Water ingress damage', lost(5, '2025-12-02', '2025-12-15', 'Corroded by water'), fixed(30, '2025-12-02', '2025-12-22')),
   repairCase('RC-2362', 'FN-12', 'Bearing noise', fixed(8, '2025-12-01', '2025-12-19')),
   repairCase('RC-2355', 'SC-S2', 'Port failure', fixed(5, '2025-11-27', '2025-12-16')),
   repairCase('RC-2341', 'PS-5V60', 'Overheating shutdown', fixed(6, '2025-11-24', '2025-12-08'), fixed(4, '2025-11-24', '2025-12-12')),
@@ -77,7 +77,7 @@ const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 export const unitsWith = (cases: RepairCase[], result: RepairResult) => sum(cases.flatMap(c => c.records).filter(r => r.result === result).map(r => r.quantity));
 // Every unit received is in exactly one of the three outcomes, so received = inRepair + repaired + lost.
 export function caseTotals(cases: RepairCase[]) {
-  const inRepair = unitsWith(cases, 'In Repair'), repaired = unitsWith(cases, 'Repaired'), lostUnits = unitsWith(cases, 'Total Lost');
+  const inRepair = unitsWith(cases, 'In Repair'), repaired = unitsWith(cases, 'Repaired'), lostUnits = unitsWith(cases, 'Not Repairable');
   return { received: inRepair + repaired + lostUnits, inRepair, repaired, lost: lostUnits };
 }
 // A case stays open while any of its units is still in repair; after that it is repair history.
@@ -87,7 +87,7 @@ export const partName = (no: string) => parts.find(p => p.no === no)?.name ?? no
 export const partCategory = (no: string) => parts.find(p => p.no === no)?.category ?? '';
 export type StockLocation = 'all' | 'client' | 'warehouse';
 // Total, ready-to-use and faulty units of one part at one location. At the client site only units still in
-// repair are unavailable: repaired units are usable again, and total-loss units are written off and no
+// repair are unavailable: repaired units are usable again, and not-repairable units are written off and no
 // longer part of the stock at all.
 export function stock(item: Part, location: StockLocation): { total: number; available: number; faulty: number } {
   if (location === 'all') {
@@ -125,7 +125,7 @@ export function searchParts(items: Part[], query: string) {
 export const activityCategories = [
   { key: 'sent', label: 'Sent for Repair', about: 'Faulty parts sent to the Repair Centre', Icon: Wrench, tone: 'amber' },
   { key: 'repaired', label: 'Repair Completed', about: 'Repaired parts sent back to a location', Icon: CheckCircle2, tone: 'green' },
-  { key: 'beyond', label: 'Beyond Repair', about: 'Could not be repaired and written off', Icon: XCircle, tone: 'red' },
+  { key: 'not-repairable', label: 'Not Repairable', about: 'Could not be repaired and written off', Icon: XCircle, tone: 'red' },
   { key: 'replaced', label: 'Parts Replaced', about: 'Faulty parts swapped with spares', Icon: Replace, tone: 'violet' },
   { key: 'installed', label: 'Installation Recorded', about: 'Parts installed, with leftovers noted', Icon: MonitorCheck, tone: 'blue' },
   { key: 'delivered', label: 'Delivered to Site', about: 'Stock sent from Warehouse to Client Site', Icon: Truck, tone: 'teal' },
@@ -139,11 +139,11 @@ const SITE = 'Client Site', WH = 'Warehouse', RC = 'Repair Centre';
 const act = (category: ActivityCategory, at: string, partNo: string, quantity: number, from: ActivityPlace, to: ActivityPlace, detail: string, ref: string | null = null) => ({ category, at, part: partNo, quantity, from, to, detail, ref });
 export const activityLog: Activity[] = [
   act('repaired', '2026-01-03T10:24', 'LM-P25-IN', 20, RC, SITE, 'Second batch repaired and tested', 'RC-2431'),
-  act('beyond', '2026-01-02T17:05', 'LM-P25-IN', 6, RC, 'Written off', 'Burnt driver ICs', 'RC-2431'),
-  act('beyond', '2026-01-02T16:30', 'SP-220', 3, RC, 'Written off', 'Protection element destroyed', 'RC-2422'),
+  act('not-repairable', '2026-01-02T17:05', 'LM-P25-IN', 6, RC, 'Written off', 'Burnt driver ICs', 'RC-2431'),
+  act('not-repairable', '2026-01-02T16:30', 'SP-220', 3, RC, 'Written off', 'Protection element destroyed', 'RC-2422'),
   act('repaired', '2025-12-31T15:40', 'RC-A8', 10, RC, SITE, 'First batch repaired and tested', 'RC-2421'),
   act('repaired', '2025-12-30T16:20', 'RC-A8', 4, RC, SITE, 'Repaired, on the way to the site', 'RC-2398'),
-  act('beyond', '2025-12-30T15:00', 'LM-P39-OUT', 8, RC, 'Written off', 'Corroded by water', 'RC-2430'),
+  act('not-repairable', '2025-12-30T15:00', 'LM-P39-OUT', 8, RC, 'Written off', 'Corroded by water', 'RC-2430'),
   act('sent', '2025-12-29T09:25', 'SP-220', 7, SITE, RC, 'Burnt after surge', 'RC-2422'),
   act('repaired', '2025-12-29T13:15', 'LM-P25-IN', 24, RC, SITE, 'Repaired, on the way to the site', 'RC-2391'),
   act('repaired', '2025-12-29T11:00', 'CP-500', 10, RC, SITE, 'Frames straightened, locks replaced', 'RC-2427'),
@@ -153,7 +153,7 @@ export const activityLog: Activity[] = [
   act('delivered', '2025-12-28T09:17', 'LM-P25-IN', 46, WH, SITE, 'Spares to cover modules away for repair'),
   act('repaired', '2025-12-28T12:10', 'PS-5V40', 16, RC, SITE, 'Repaired, on the way to the site', 'RC-2387'),
   act('sent', '2025-12-28T14:05', 'MM-LOUV', 8, SITE, RC, 'Cracked mask', 'RC-2426'),
-  act('beyond', '2025-12-27T11:45', 'PS-5V40', 4, RC, 'Written off', 'Transformer burnt out', 'RC-2425'),
+  act('not-repairable', '2025-12-27T11:45', 'PS-5V40', 4, RC, 'Written off', 'Transformer burnt out', 'RC-2425'),
   act('sent', '2025-12-26T11:30', 'LM-P25-IN', 12, SITE, RC, 'Dead pixels / colour shift', 'RC-2431'),
   act('sent', '2025-12-22T10:00', 'LM-P39-OUT', 60, SITE, RC, 'Water ingress damage', 'RC-2430'),
   act('replaced', '2025-12-22T09:20', 'LM-P39-OUT', 60, SITE, SITE, '60 water-damaged modules on the outdoor screen replaced with 60 spares from site stock'),

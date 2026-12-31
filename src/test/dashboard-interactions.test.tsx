@@ -140,17 +140,17 @@ describe('Inventory components and repair cases', () => {
    expect(inventoryRows(item, 'warehouse').map(row => row.location)).toEqual(['warehouse']);
   }
  });
- it('lets parts of one case finish separately: 58 received = 12 in repair + 40 repaired + 6 total lost', () => {
+ it('lets parts of one case finish separately: 58 received = 12 in repair + 40 repaired + 6 not repairable', () => {
   const c=caseById('RC-2431');
   expect(caseTotals([c])).toEqual({received:58,inRepair:12,repaired:40,lost:6});
   expect(c.records.map(r => [r.batch,r.quantity,r.sent,r.closed,r.result])).toEqual([
    ['B1',20,'2025-12-21','2025-12-28','Repaired'],
    ['B2',20,'2025-12-21','2026-01-03','Repaired'],
    ['B3',12,'2025-12-26',null,'In Repair'],
-   ['B4',6,'2025-12-21','2026-01-02','Total Lost'],
+   ['B4',6,'2025-12-21','2026-01-02','Not Repairable'],
   ]);
  });
- it('records a sent date for every batch, and a finish date exactly when it is repaired or lost', () => {
+ it('records a sent date for every batch, and a finish date exactly when it is repaired or declared not repairable', () => {
   for (const r of repairCases.flatMap(c => c.records)) {
    expect(r.sent).toMatch(/^\d{4}-\d{2}-\d{2}$/);
    if (r.result === 'In Repair') expect(r.closed).toBeNull();
@@ -161,7 +161,7 @@ describe('Inventory components and repair cases', () => {
   expect(caseTotals(repairCases)).toEqual({received:522,inRepair:312,repaired:175,lost:35});
   expect(inTransitUnits(repairCases)).toBe(56);
  });
- it('counts only units still in repair as unavailable: repaired units are usable again and lost units are written off', () => {
+ it('counts only units still in repair as unavailable: repaired units are usable again and not-repairable units are written off', () => {
   const module=parts.find(p => p.no === 'LM-P25-IN');
   expect(module && stock(module,'client')).toEqual({total:320,available:262,faulty:58});
   const c=caseById('RC-2431');
@@ -172,13 +172,13 @@ describe('Inventory components and repair cases', () => {
   try { expect(stock(module,'client')).toEqual({total:320,available:274,faulty:46}); }
   finally { Object.assign(batch,before); }
  });
- it('keeps a case under repair until its last unit is repaired or lost, then moves it to repair history', () => {
+ it('keeps a case under repair until its last unit is repaired or declared not repairable, then moves it to repair history', () => {
   const c=caseById('RC-2431');
   expect(isOpenCase(c)).toBe(true);
   const batch=c.records.find(r => r.batch === 'B3');
   if (!batch) throw new Error('missing batch');
   const before={...batch};
-  Object.assign(batch,{result:'Total Lost',closed:'2026-01-05'});
+  Object.assign(batch,{result:'Not Repairable',closed:'2026-01-05'});
   try { expect(isOpenCase(c)).toBe(false); expect(c.id).toBe('RC-2431'); expect(c.records).toHaveLength(4); }
   finally { Object.assign(batch,before); }
   expect(isOpenCase(caseById('RC-2341'))).toBe(false);
@@ -196,5 +196,16 @@ describe('Movement history activity categories', () => {
  });
  it('says how many units were replaced and what they were', () => {
   for (const a of activityLog.filter(x => x.category === 'replaced')) { expect(a.quantity).toBeGreaterThan(0); expect(parts.some(p => p.no === a.part)).toBe(true); expect(a.detail).toContain(String(a.quantity)); }
+ });
+});
+
+describe('Units that could not be fixed', () => {
+ it('are called "Not Repairable" everywhere, never "Total Lost"', () => {
+  const category = activityCategories.find(c => c.key === 'not-repairable');
+  expect(category?.label).toBe('Not Repairable');
+  expect(activityCount('not-repairable')).toBe(4);
+  expect(activityCategories.some(c => /total lost|beyond repair|repair failed/i.test(c.label))).toBe(false);
+  expect([...new Set(repairCases.flatMap(c => c.records.map(r => r.result)))].sort())
+   .toEqual(['In Repair', 'Not Repairable', 'Repaired']);
  });
 });
