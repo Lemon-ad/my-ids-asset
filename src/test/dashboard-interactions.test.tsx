@@ -2,7 +2,7 @@ import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ComponentSummary } from '@/components/component-summary';
 import { categories } from '@/components/component-summary';
-import { parts, repairCases, caseTotals, inTransitUnits, isOpenCase, stock, stockTotals } from '@/components/dashboard-data';
+import { parts, repairCases, caseTotals, inTransitUnits, isOpenCase, searchParts, stock, stockTotals } from '@/components/dashboard-data';
 import { PartsMap, ROAD, STAGE, TRUCK_RUN, TRUCK_SCALE, truckRun } from '@/components/parts-map';
 afterEach(cleanup);
 describe('Contextual inventory interactions', () => {
@@ -118,6 +118,13 @@ describe('Inventory components and repair cases', () => {
   for (const c of categories) expect(stockTotals(parts.filter(p => p.category === c.name),'client').total).toBe(c.quantity);
   expect(stockTotals(parts,'client')).toEqual({total:1794,available:1482,faulty:312});
   expect(stockTotals(parts,'warehouse')).toEqual({total:4626,available:4214,faulty:412});
+  expect(stockTotals(parts,'all')).toEqual({total:6420,available:5696,faulty:724});
+ });
+ it('finds components by part number, name or category, ignoring case and surrounding spaces', () => {
+  expect(searchParts(parts,' LM-P25-IN ').map(p => p.no)).toEqual(['LM-P25-IN']);
+  expect(searchParts(parts,'receiving card').map(p => p.no)).toEqual(['RC-A8']);
+  expect(searchParts(parts,'power systems').map(p => p.no)).toEqual(['PS-5V40','PS-5V60','PD-BOX','SP-220']);
+  expect(searchParts(parts,'not a real component')).toEqual([]);
  });
  it('lets parts of one case finish separately: 58 received = 12 in repair + 40 repaired + 6 total lost', () => {
   const c=caseById('RC-2431');

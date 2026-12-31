@@ -91,11 +91,19 @@ export const isOpenCase = (c: RepairCase) => c.records.some(r => r.result === 'I
 export const inTransitUnits = (cases: RepairCase[]) => sum(cases.flatMap(c => c.records).filter(r => r.result === 'Repaired' && r.note === IN_TRANSIT).map(r => r.quantity));
 export const partName = (no: string) => parts.find(p => p.no === no)?.name ?? no;
 export const partCategory = (no: string) => parts.find(p => p.no === no)?.category ?? '';
-export type StockLocation = 'client' | 'warehouse';
+export type StockLocation = 'all' | 'client' | 'warehouse';
 // Total, ready-to-use and faulty units of one part at one location. At the client site only units still in
 // repair are unavailable: repaired units are usable again, and total-loss units are written off and no
 // longer part of the stock at all.
-export function stock(item: Part, location: StockLocation) {
+export function stock(item: Part, location: StockLocation): { total: number; available: number; faulty: number } {
+  if (location === 'all') {
+    const clientStock = stock(item, 'client'), warehouseStock = stock(item, 'warehouse');
+    return {
+      total: clientStock.total + warehouseStock.total,
+      available: clientStock.available + warehouseStock.available,
+      faulty: clientStock.faulty + warehouseStock.faulty,
+    };
+  }
   const total = location === 'warehouse' ? item.warehouse : item.client;
   const faulty = location === 'warehouse' ? item.warehouseBroken : unitsWith(repairCases.filter(c => c.part === item.no), 'In Repair');
   return { total, available: total - faulty, faulty };
@@ -103,4 +111,11 @@ export function stock(item: Part, location: StockLocation) {
 export function stockTotals(items: Part[], location: StockLocation) {
   const rows = items.map(item => stock(item, location));
   return { total: sum(rows.map(r => r.total)), available: sum(rows.map(r => r.available)), faulty: sum(rows.map(r => r.faulty)) };
+}
+
+// Find components by their name, part number or category. A category match includes every component in it.
+export function searchParts(items: Part[], query: string) {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return items;
+  return items.filter(item => `${item.name} ${item.no} ${item.category}`.toLowerCase().includes(normalized));
 }

@@ -192,6 +192,15 @@ a.activity:hover .activity-description strong{color:var(--primary)}
 .view-tabs a[aria-current=page]{background:var(--secondary);color:var(--foreground);box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--primary) 45%,transparent)}
 a.detail-metric{transition:border-color .2s,box-shadow .2s}
 a.detail-metric:hover{border-color:color-mix(in oklch,var(--primary) 70%,transparent)}
+.inventory-search{position:relative;display:flex;align-items:center;max-width:560px;margin:16px 22px 8px}
+.inventory-search>svg{position:absolute;left:13px;color:var(--muted-foreground);pointer-events:none}
+.inventory-search input{width:100%;height:42px;padding:0 42px 0 40px;border:1px solid var(--border);border-radius:9px;background:color-mix(in oklch,var(--panel-depth) 72%,transparent);color:var(--foreground);font:inherit;font-size:12px;appearance:none;outline:none;transition:border-color .2s,box-shadow .2s}
+.inventory-search input::placeholder{color:var(--muted-foreground)}
+.inventory-search input:focus{border-color:color-mix(in oklch,var(--primary) 75%,transparent);box-shadow:0 0 0 3px color-mix(in oklch,var(--primary) 12%,transparent)}
+.inventory-search button{position:absolute;right:7px;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted-foreground);cursor:pointer}
+.inventory-search button:hover{background:var(--secondary);color:var(--foreground)}
+.inventory-empty{margin:16px 22px 22px;padding:28px 16px;border:1px dashed var(--border);border-radius:10px;text-align:center;color:var(--muted-foreground);font-size:12px;line-height:1.8}
+.inventory-empty small{font-size:11px}
 .stock-table,.job-table{margin:6px 22px 22px;font-size:13px}
 .stock-row{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px 96px;gap:10px;align-items:center;padding:14px 10px;border-bottom:1px solid var(--border)}
 .stock-row>span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
@@ -225,6 +234,9 @@ a.detail-metric:hover{border-color:color-mix(in oklch,var(--primary) 70%,transpa
 .stage-returned{--stage:var(--green)}
 @media(max-width:760px){
  .view-tabs a{padding:7px 12px;font-size:11px}
+ .inventory-search{margin:12px 12px 6px;max-width:none}
+ .inventory-search input{height:40px;font-size:11px}
+ .inventory-empty{margin:14px 12px;padding:22px 12px;font-size:11px}
  .stock-table,.job-table{margin:4px 12px 14px;font-size:11px}
  .stock-row{grid-template-columns:minmax(0,1fr) 44px 52px 54px;gap:6px;padding:11px 4px}
  .stock-head,.job-head{font-size:8px;letter-spacing:.2px}
