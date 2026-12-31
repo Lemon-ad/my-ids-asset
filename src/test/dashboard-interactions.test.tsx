@@ -2,7 +2,7 @@ import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ComponentSummary } from '@/components/component-summary';
 import { categories } from '@/components/component-summary';
-import { activityCategories, activityCount, activityLog, activityRoute, inventoryRows, parts, repairCases, caseTotals, inTransitUnits, isOpenCase, searchParts, stock, stockTotals } from '@/components/dashboard-data';
+import { activityCategories, activityCount, activityLog, activityRoute, inventoryRows, parts, repairs, repairTotals, allBatches, inTransitUnits, isOpenRepair, searchParts, stock, stockTotals } from '@/components/dashboard-data';
 import { PartsMap, ROAD, STAGE, TRUCK_RUN, TRUCK_SCALE, truckRun } from '@/components/parts-map';
 afterEach(cleanup);
 describe('Contextual inventory interactions', () => {
@@ -112,7 +112,8 @@ describe('Supplied road model and single-truck movement', () => {
  });
 });
 
-const caseById = (id: string) => { const found=repairCases.find(c => c.id === id); if (!found) throw new Error(`no case ${id}`); return found; };
+const repairById = (id: string) => { const found=repairs.find(c => c.id === id); if (!found) throw new Error(`no repair ${id}`); return found; };
+const p25 = (id: string) => repairById(id).batches.filter(b => b.part === 'LM-P25-IN');
 describe('Inventory components and repair cases', () => {
  it('breaks every category down into individual components that add up to the dashboard figures', () => {
   for (const c of categories) expect(stockTotals(parts.filter(p => p.category === c.name),'client').total).toBe(c.quantity);
@@ -140,48 +141,59 @@ describe('Inventory components and repair cases', () => {
    expect(inventoryRows(item, 'warehouse').map(row => row.location)).toEqual(['warehouse']);
   }
  });
- it('lets parts of one case finish separately: 58 received = 12 in repair + 40 repaired + 6 not repairable', () => {
-  const c=caseById('RC-2431');
-  expect(caseTotals([c])).toEqual({received:58,inRepair:12,repaired:40,lost:6});
-  expect(c.records.map(r => [r.batch,r.quantity,r.sent,r.closed,r.result])).toEqual([
-   ['B1',20,'2025-12-21','2025-12-28','Repaired'],
-   ['B2',20,'2025-12-21','2026-01-03','Repaired'],
-   ['B3',12,'2025-12-26',null,'In Repair'],
-   ['B4',6,'2025-12-21','2026-01-02','Not Repairable'],
+ it('lets one Repair ID hold several components whose batches finish separately', () => {
+  const c=repairById('REP-2431');
+  expect([...new Set(c.batches.map(b => b.part))]).toEqual(['LM-P25-IN','HB-75']);
+  expect(repairTotals([c])).toEqual({received:68,underRepair:22,completed:40,notRepairable:6});
+  expect(p25('REP-2431').map(r => [r.quantity,r.sent,r.closed,r.result])).toEqual([
+   [20,'2025-12-21','2025-12-28','Repair Completed'],
+   [20,'2025-12-21','2026-01-03','Repair Completed'],
+   [12,'2025-12-26',null,'Under Repair'],
+   [6,'2025-12-21','2026-01-02','Not Repairable'],
   ]);
  });
- it('records a sent date for every batch, and a finish date exactly when it is repaired or declared not repairable', () => {
-  for (const r of repairCases.flatMap(c => c.records)) {
+ it('gives every batch and every unit its own ID', () => {
+  const batches = allBatches(repairs);
+  expect(new Set(batches.map(b => b.id)).size).toBe(batches.length);
+  for (const b of batches) { expect(b.id).toMatch(/^BT-\d{4}$/); expect(b.units).toHaveLength(b.quantity); }
+  const ids = batches.flatMap(b => b.units.map(u => u.id));
+  expect(new Set(ids).size).toBe(522);
+  expect(new Set(repairs.map(r => r.id)).size).toBe(repairs.length);
+ });
+ it('gives a module code only after its repair is completed', () => {
+  for (const b of allBatches(repairs)) if (b.result !== 'Repair Completed') expect(b.units.every(u => u.code === null)).toBe(true);
+  expect(p25('REP-2431')[0]?.units.every(u => Boolean(u.code))).toBe(true);
+ });
+ it('records a sent date for every batch, and a finish date exactly when it is completed or declared not repairable', () => {
+  for (const r of allBatches(repairs)) {
    expect(r.sent).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-   if (r.result === 'In Repair') expect(r.closed).toBeNull();
+   if (r.result === 'Under Repair') expect(r.closed).toBeNull();
    else { expect(r.closed).toMatch(/^\d{4}-\d{2}-\d{2}$/); expect((r.closed ?? '') >= r.sent).toBe(true); }
   }
  });
  it('reconciles all quantities with the dashboard figures', () => {
-  expect(caseTotals(repairCases)).toEqual({received:522,inRepair:312,repaired:175,lost:35});
-  expect(inTransitUnits(repairCases)).toBe(56);
+  expect(repairTotals(repairs)).toEqual({received:522,underRepair:312,completed:175,notRepairable:35});
+  expect(inTransitUnits(repairs)).toBe(56);
  });
- it('counts only units still in repair as unavailable: repaired units are usable again and not-repairable units are written off', () => {
+ it('counts only units still under repair as unavailable: repaired units are usable again and not-repairable units are written off', () => {
   const module=parts.find(p => p.no === 'LM-P25-IN');
   expect(module && stock(module,'client')).toEqual({total:320,available:262,faulty:58});
-  const c=caseById('RC-2431');
-  const batch=c.records.find(r => r.batch === 'B3');
+  const batch=p25('REP-2431')[2];
   if (!batch || !module) throw new Error('missing sample');
   const before={...batch};
-  Object.assign(batch,{result:'Repaired',closed:'2026-01-05'});
+  Object.assign(batch,{result:'Repair Completed',closed:'2026-01-05'});
   try { expect(stock(module,'client')).toEqual({total:320,available:274,faulty:46}); }
   finally { Object.assign(batch,before); }
  });
- it('keeps a case under repair until its last unit is repaired or declared not repairable, then moves it to repair history', () => {
-  const c=caseById('RC-2431');
-  expect(isOpenCase(c)).toBe(true);
-  const batch=c.records.find(r => r.batch === 'B3');
-  if (!batch) throw new Error('missing batch');
-  const before={...batch};
-  Object.assign(batch,{result:'Not Repairable',closed:'2026-01-05'});
-  try { expect(isOpenCase(c)).toBe(false); expect(c.id).toBe('RC-2431'); expect(c.records).toHaveLength(4); }
-  finally { Object.assign(batch,before); }
-  expect(isOpenCase(caseById('RC-2341'))).toBe(false);
+ it('keeps a repair open until its last unit is completed or declared not repairable, then moves it to repair history', () => {
+  const c=repairById('REP-2430');
+  expect(isOpenRepair(c)).toBe(true);
+  const open=c.batches.filter(b => b.result === 'Under Repair');
+  const before=open.map(b => ({...b}));
+  for (const b of open) Object.assign(b,{result:'Not Repairable',closed:'2026-01-05'});
+  try { expect(isOpenRepair(c)).toBe(false); expect(c.id).toBe('REP-2430'); expect(c.batches).toHaveLength(3); }
+  finally { open.forEach((b,i) => Object.assign(b,before[i])); }
+  expect(isOpenRepair(repairById('REP-2341'))).toBe(false);
  });
 });
 
@@ -194,8 +206,29 @@ describe('Movement history activity categories', () => {
   const done = activityLog.filter(a => a.category === 'repaired');
   for (const a of done) { expect(a.from).toBe('Repair Centre'); expect(['Client Site', 'Warehouse']).toContain(a.to); expect(activityRoute(a)).toBe(`Repair Centre → ${a.to}`); }
  });
- it('says how many units were replaced and what they were', () => {
-  for (const a of activityLog.filter(x => x.category === 'replaced')) { expect(a.quantity).toBeGreaterThan(0); expect(parts.some(p => p.no === a.part)).toBe(true); expect(a.detail).toContain(String(a.quantity)); }
+ it('says how many units were replaced, what they were, and which Module ID was replaced by which spare', () => {
+  for (const a of activityLog.filter(x => x.category === 'replaced')) {
+   expect(a.quantity).toBeGreaterThan(0); expect(parts.some(p => p.no === a.part)).toBe(true); expect(a.detail).toContain(String(a.quantity));
+   expect(a.units).toHaveLength(a.quantity);
+   expect(a.units.every(u => u.replacedBy && u.replacedBy !== u.id)).toBe(true);
+  }
+ });
+ it('gives every activity its own Activity ID', () => {
+  expect(new Set(activityLog.map(a => a.id)).size).toBe(activityLog.length);
+  expect(activityLog.every(a => /^ACT-\d{4}$/.test(a.id))).toBe(true);
+ });
+ it('shows a Repair ID and Module IDs on Sent for Repair, and also a Batch ID on Repair Completed and Not Repairable', () => {
+  for (const a of activityLog.filter(x => x.category === 'sent')) { expect(repairs.some(r => r.id === a.repair)).toBe(true); expect(a.batch).toBeNull(); expect(a.units).toHaveLength(a.quantity); }
+  for (const a of activityLog.filter(x => x.category === 'repaired' || x.category === 'not-repairable')) {
+   const batch = allBatches(repairs).find(b => b.id === a.batch);
+   expect(batch?.units.map(u => u.id)).toEqual(a.units.map(u => u.id));
+   expect(repairs.find(r => r.id === a.repair)?.batches).toContain(batch);
+  }
+ });
+ it('keeps Movement History in step with Repair Tracking: every unit sent, completed or written off is recorded once', () => {
+  const units = (key: string) => activityLog.filter(a => a.category === key).reduce((n, a) => n + a.quantity, 0);
+  expect(units('sent')).toBe(522); expect(units('replaced')).toBe(522);
+  expect(units('repaired')).toBe(175); expect(units('not-repairable')).toBe(35);
  });
 });
 
@@ -203,9 +236,9 @@ describe('Units that could not be fixed', () => {
  it('are called "Not Repairable" everywhere, never "Total Lost"', () => {
   const category = activityCategories.find(c => c.key === 'not-repairable');
   expect(category?.label).toBe('Not Repairable');
-  expect(activityCount('not-repairable')).toBe(4);
+  expect(activityCount('not-repairable')).toBe(8);
   expect(activityCategories.some(c => /total lost|beyond repair|repair failed/i.test(c.label))).toBe(false);
-  expect([...new Set(repairCases.flatMap(c => c.records.map(r => r.result)))].sort())
-   .toEqual(['In Repair', 'Not Repairable', 'Repaired']);
+  expect([...new Set(allBatches(repairs).map(r => r.result))].sort())
+   .toEqual(['Not Repairable', 'Repair Completed', 'Under Repair']);
  });
 });
