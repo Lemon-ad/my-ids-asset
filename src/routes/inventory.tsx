@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { z } from 'zod';
 import { Fragment } from 'react';
-import { Box, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { Box, CheckCircle2, ChevronDown, ChevronRight, Search, X } from 'lucide-react';
 import { DashboardFrame } from '@/components/dashboard-frame';
 import { categories } from '@/components/component-summary';
 import { inventoryRows, parts, searchParts, stock, stockTotals } from '@/components/dashboard-data';
@@ -32,7 +32,6 @@ function Inventory() {
     void navigate({ to: '.', replace: true, resetScroll: false, search: prev => ({ ...prev, q: value || undefined, category: undefined, part: undefined }) });
   };
   return <DashboardFrame title="My Inventory" subtitle="Stock by category and individual component">
-    <Link className="back-link" to="/"><ChevronLeft size={15}/> Back to dashboard</Link>
     <nav className="view-tabs" aria-label="Stock location">
       <Link to="/inventory" search={{location:'all', ...filter, ...text}} aria-current={site === 'all' ? 'page' : undefined}>All Location</Link>
       <Link to="/inventory" search={{location:'client', ...filter, ...text}} aria-current={site === 'client' ? 'page' : undefined}>Client Site</Link>

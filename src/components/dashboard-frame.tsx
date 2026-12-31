@@ -2,18 +2,25 @@ import { Link } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { Home, Box, Wrench, ArrowLeftRight, ChevronRight, MapPin, UserRound, CircleHelp } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import logo from '@/assets/ids-logo.png.asset.json';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 
 export function DashboardFrame({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   const [dialog, setDialog] = useState<string | null>(null);
+  const home = title === 'Client Dashboard';
   const links = [{name:'Dashboard',to:'/',Icon:Home},{name:'My Inventory',to:'/inventory',Icon:Box},{name:'Repair Tracking',to:'/repair-tracking',Icon:Wrench},{name:'Movement History',to:'/movement-history',Icon:ArrowLeftRight}] as const;
   return <div className="dashboard-shell">
-    <aside className="sidebar"><div className="brand"><div className="ids-wordmark">IDS<span/></div><p>IDS BEYOND MEDIA SDN BHD</p></div>
+    <aside className="sidebar"><div className="brand"><img className="brand-logo" src={logo.url} alt="IDS Beyond Media Sdn Bhd" width={574} height={236} draggable={false}/></div>
       <nav aria-label="Main navigation">{links.map(({name,to,Icon}) => <Link key={name} to={to} aria-label={name} className={`nav-item ${name === title || (name === 'Dashboard' && title === 'Client Dashboard') ? 'active' : ''}`}><Icon size={19}/><span>{name}</span></Link>)}</nav>
       <div className="sidebar-bottom"><button onClick={() => setDialog('Help & Support')}><CircleHelp size={17}/> Help & Support</button><div className="sidebar-account"><div><strong>Riverside Mall · Site A</strong><small>Client inventory overview</small></div></div></div>
     </aside>
-    <main className="dashboard-main"><header className="topbar"><div className="breadcrumb">Workspace <ChevronRight size={12}/><span>{title}</span></div></header>
-      <div className="dashboard-content"><div className="page-heading"><div><div className="eyebrow">YOUR ASSETS, CONNECTED.</div><h1>{title}</h1><p>{subtitle}</p></div><div className="site-selector"><MapPin size={17}/><Select defaultValue="riverside"><SelectTrigger aria-label="Select client site"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="riverside">Riverside Mall · Site A</SelectItem></SelectContent></Select><button aria-label="Client account" onClick={() => setDialog('Client Account')}><UserRound size={20}/></button></div></div>
+    <main className="dashboard-main">
+      {/* Stays in place while the page below it scrolls. */}
+      <div className="frame-head">
+        <header className="topbar"><nav className="breadcrumb" aria-label="You are here">{home ? <span>Dashboard</span> : <><Link to="/">Dashboard</Link><ChevronRight size={12}/><span>{title}</span></>}</nav></header>
+        <div className="page-heading"><div><h1>{title}</h1><p>{subtitle}</p></div><div className="site-selector"><MapPin size={17}/><Select defaultValue="riverside"><SelectTrigger aria-label="Select client site"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="riverside">Riverside Mall · Site A</SelectItem></SelectContent></Select><button aria-label="Client account" onClick={() => setDialog('Client Account')}><UserRound size={20}/></button></div></div>
+      </div>
+      <div className="dashboard-content">
         {children}
       </div>
     </main>

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ComponentSummary } from '@/components/component-summary';
 import { categories } from '@/components/component-summary';
-import { inventoryRows, parts, repairCases, caseTotals, inTransitUnits, isOpenCase, searchParts, stock, stockTotals } from '@/components/dashboard-data';
+import { activityCategories, activityCount, activityLog, activityRoute, inventoryRows, parts, repairCases, caseTotals, inTransitUnits, isOpenCase, searchParts, stock, stockTotals } from '@/components/dashboard-data';
 import { PartsMap, ROAD, STAGE, TRUCK_RUN, TRUCK_SCALE, truckRun } from '@/components/parts-map';
 afterEach(cleanup);
 describe('Contextual inventory interactions', () => {
@@ -182,5 +182,19 @@ describe('Inventory components and repair cases', () => {
   try { expect(isOpenCase(c)).toBe(false); expect(c.id).toBe('RC-2431'); expect(c.records).toHaveLength(4); }
   finally { Object.assign(batch,before); }
   expect(isOpenCase(caseById('RC-2341'))).toBe(false);
+ });
+});
+
+describe('Movement history activity categories', () => {
+ it('records at least one activity in every category, and every activity belongs to one', () => {
+  for (const c of activityCategories) expect(activityCount(c.key), c.label).toBeGreaterThan(0);
+  expect(activityCategories.reduce((n, c) => n + activityCount(c.key), 0)).toBe(activityLog.length);
+ });
+ it('names the location a completed repair was sent to', () => {
+  const done = activityLog.filter(a => a.category === 'repaired');
+  for (const a of done) { expect(a.from).toBe('Repair Centre'); expect(['Client Site', 'Warehouse']).toContain(a.to); expect(activityRoute(a)).toBe(`Repair Centre → ${a.to}`); }
+ });
+ it('says how many units were replaced and what they were', () => {
+  for (const a of activityLog.filter(x => x.category === 'replaced')) { expect(a.quantity).toBeGreaterThan(0); expect(parts.some(p => p.no === a.part)).toBe(true); expect(a.detail).toContain(String(a.quantity)); }
  });
 });

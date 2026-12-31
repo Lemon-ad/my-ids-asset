@@ -1,10 +1,4 @@
-import { CheckCircle2, Truck, Wrench, Box } from 'lucide-react';
-export const activities = [
-  { title: 'Repair completed', description: 'Receiving card · 4 units', time: 'Today, 10:24', Icon: CheckCircle2, tone: 'green' },
-  { title: 'Parts transferred', description: 'LED module · 6 units to site', time: 'Today, 09:17', Icon: Truck, tone: 'blue' },
-  { title: 'Sent for repair', description: 'Power supply · 2 units', time: 'Yesterday, 17:40', Icon: Wrench, tone: 'amber' },
-  { title: 'Installation recorded', description: 'LED module (Leftover) · 20 units', time: 'Mar 24, 15:30', Icon: Box, tone: 'muted' },
-];
+import { CheckCircle2, Truck, Wrench, XCircle, Replace, MonitorCheck, Undo2, PackagePlus } from 'lucide-react';
 
 // Demonstration stock. `client` is everything the client site owns (including units away at the Repair Centre).
 export type Part = { no: string; name: string; category: string; client: number; warehouse: number; warehouseBroken: number };
@@ -125,3 +119,57 @@ export function searchParts(items: Part[], query: string) {
   if (!normalized) return items;
   return items.filter(item => `${item.name} ${item.no} ${item.category}`.toLowerCase().includes(normalized));
 }
+
+// Movement history. Every recorded activity belongs to one category and says what moved, how many units,
+// when, and from where to where. A completed repair always names the location the units were sent to.
+export const activityCategories = [
+  { key: 'sent', label: 'Sent for Repair', about: 'Faulty parts sent to the Repair Centre', Icon: Wrench, tone: 'amber' },
+  { key: 'repaired', label: 'Repair Completed', about: 'Repaired parts sent back to a location', Icon: CheckCircle2, tone: 'green' },
+  { key: 'beyond', label: 'Beyond Repair', about: 'Could not be repaired and written off', Icon: XCircle, tone: 'red' },
+  { key: 'replaced', label: 'Parts Replaced', about: 'Faulty parts swapped with spares', Icon: Replace, tone: 'violet' },
+  { key: 'installed', label: 'Installation Recorded', about: 'Parts installed, with leftovers noted', Icon: MonitorCheck, tone: 'blue' },
+  { key: 'delivered', label: 'Delivered to Site', about: 'Stock sent from Warehouse to Client Site', Icon: Truck, tone: 'teal' },
+  { key: 'returned', label: 'Returned to Warehouse', about: 'Unused stock sent back to Warehouse', Icon: Undo2, tone: 'muted' },
+  { key: 'received', label: 'New Stock Received', about: 'New parts received at the Warehouse', Icon: PackagePlus, tone: 'sky' },
+] as const;
+export type ActivityCategory = typeof activityCategories[number]['key'];
+export type ActivityPlace = 'Client Site' | 'Warehouse' | 'Repair Centre' | 'Supplier' | 'Written off';
+export type Activity = { id: string; category: ActivityCategory; at: string; part: string; quantity: number; from: ActivityPlace; to: ActivityPlace; detail: string; ref: string | null };
+const SITE = 'Client Site', WH = 'Warehouse', RC = 'Repair Centre';
+const act = (category: ActivityCategory, at: string, partNo: string, quantity: number, from: ActivityPlace, to: ActivityPlace, detail: string, ref: string | null = null) => ({ category, at, part: partNo, quantity, from, to, detail, ref });
+export const activityLog: Activity[] = [
+  act('repaired', '2026-01-03T10:24', 'LM-P25-IN', 20, RC, SITE, 'Second batch repaired and tested', 'RC-2431'),
+  act('beyond', '2026-01-02T17:05', 'LM-P25-IN', 6, RC, 'Written off', 'Burnt driver ICs', 'RC-2431'),
+  act('beyond', '2026-01-02T16:30', 'SP-220', 3, RC, 'Written off', 'Protection element destroyed', 'RC-2422'),
+  act('repaired', '2025-12-31T15:40', 'RC-A8', 10, RC, SITE, 'First batch repaired and tested', 'RC-2421'),
+  act('repaired', '2025-12-30T16:20', 'RC-A8', 4, RC, SITE, 'Repaired, on the way to the site', 'RC-2398'),
+  act('beyond', '2025-12-30T15:00', 'LM-P39-OUT', 8, RC, 'Written off', 'Corroded by water', 'RC-2430'),
+  act('sent', '2025-12-29T09:25', 'SP-220', 7, SITE, RC, 'Burnt after surge', 'RC-2422'),
+  act('repaired', '2025-12-29T13:15', 'LM-P25-IN', 24, RC, SITE, 'Repaired, on the way to the site', 'RC-2391'),
+  act('repaired', '2025-12-29T11:00', 'CP-500', 10, RC, SITE, 'Frames straightened, locks replaced', 'RC-2427'),
+  act('sent', '2025-12-29T09:10', 'LM-P25-IN', 46, SITE, RC, 'Colour shift after power surge', 'RC-2436'),
+  act('replaced', '2025-12-29T09:00', 'SP-220', 7, SITE, SITE, '7 burnt surge protectors replaced with 7 spares from site stock'),
+  act('replaced', '2025-12-29T08:40', 'LM-P25-IN', 46, SITE, SITE, '46 faulty modules on the main screen replaced with 46 spares from site stock'),
+  act('delivered', '2025-12-28T09:17', 'LM-P25-IN', 46, WH, SITE, 'Spares to cover modules away for repair'),
+  act('repaired', '2025-12-28T12:10', 'PS-5V40', 16, RC, SITE, 'Repaired, on the way to the site', 'RC-2387'),
+  act('sent', '2025-12-28T14:05', 'MM-LOUV', 8, SITE, RC, 'Cracked mask', 'RC-2426'),
+  act('beyond', '2025-12-27T11:45', 'PS-5V40', 4, RC, 'Written off', 'Transformer burnt out', 'RC-2425'),
+  act('sent', '2025-12-26T11:30', 'LM-P25-IN', 12, SITE, RC, 'Dead pixels / colour shift', 'RC-2431'),
+  act('sent', '2025-12-22T10:00', 'LM-P39-OUT', 60, SITE, RC, 'Water ingress damage', 'RC-2430'),
+  act('replaced', '2025-12-22T09:20', 'LM-P39-OUT', 60, SITE, SITE, '60 water-damaged modules on the outdoor screen replaced with 60 spares from site stock'),
+  act('delivered', '2025-12-21T14:30', 'RC-A8', 20, WH, SITE, 'Spares to cover cards away for repair'),
+  act('replaced', '2025-12-20T10:10', 'RC-A8', 40, SITE, SITE, '40 receiving cards with no signal replaced with 40 spares from site stock'),
+  act('returned', '2025-12-19T16:00', 'CF-STD', 6, SITE, WH, 'Unused frames after installation'),
+  act('installed', '2025-12-18T15:30', 'LM-P25-IN', 96, SITE, SITE, 'Level 2 screen installed · 20 modules left over, recorded as LED Module (Leftover)'),
+  act('installed', '2025-12-18T11:20', 'PS-5V40', 12, SITE, SITE, 'Level 2 screen installed · 2 units left over, kept as site spares'),
+  act('delivered', '2025-12-17T09:00', 'PS-5V40', 14, WH, SITE, 'Stock for the Level 2 screen installation'),
+  act('returned', '2025-12-16T15:10', 'FC-16', 10, SITE, WH, 'Surplus cables sent back'),
+  act('received', '2025-12-15T10:30', 'LM-P25-IN', 200, 'Supplier', WH, 'New shipment checked and shelved'),
+  act('installed', '2025-12-12T14:00', 'RC-A8', 24, SITE, SITE, 'Atrium screen installed · no leftovers'),
+  act('received', '2025-12-10T09:45', 'PS-5V60', 60, 'Supplier', WH, 'New shipment checked and shelved'),
+].sort((a, b) => b.at.localeCompare(a.at)).map((a, i, all) => ({ id: `MV-${String(all.length - i).padStart(4, '0')}`, ...a }));
+export const activityCategory = (key: ActivityCategory) => activityCategories.find(c => c.key === key) ?? activityCategories[0];
+export const activityCount = (key: ActivityCategory) => activityLog.filter(a => a.category === key).length;
+export const activityTime = (iso: string) => `${new Date(`${iso}:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })} · ${iso.slice(11)}`;
+// Where the units went: one place when they stayed put (replacements, installations), otherwise from → to.
+export const activityRoute = (a: Activity) => a.from === a.to ? a.to : `${a.from} → ${a.to}`;

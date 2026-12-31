@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { z } from 'zod';
-import { Wrench, CheckCircle2, ChevronLeft, ChevronRight, ChevronDown, XCircle, Truck, Search } from 'lucide-react';
+import { Wrench, CheckCircle2, ChevronRight, ChevronDown, XCircle, Truck, Search } from 'lucide-react';
 import { DashboardFrame } from '@/components/dashboard-frame';
 import { caseTotals, inTransitUnits, isOpenCase, partCategory, partName, repairCases, type RepairCase, type RepairResult } from '@/components/dashboard-data';
 export const Route = createFileRoute('/repair-tracking')({
@@ -49,7 +49,6 @@ function RepairTracking() {
   ];
   const toggle = (id: string) => setExpanded(list => list.includes(id) ? list.filter(x => x !== id) : [...list, id]);
   return <DashboardFrame title="Repair Tracking" subtitle="Repair Centre · Inspection & repair">
-    <Link className="back-link" to="/"><ChevronLeft size={15}/> Back to dashboard</Link>
     <div className="inventory-overview repair-overview">{cards.map(({ label, value, note, Icon, tone: cardTone, search: to, active }) =>
       <Link key={label} to="/repair-tracking" search={to} resetScroll={false} className={`glass-card detail-metric metric-${cardTone} ${active ? 'metric-active' : ''}`}><Icon/><span>{label}<strong>{value}</strong><small>{note}</small></span></Link>)}</div>
     <nav className="view-tabs" aria-label="Repair lists">{views.map(([key, label]) => <Link key={key} to="/repair-tracking" search={params(key, status?.key ?? '')} resetScroll={false} aria-current={view === key ? 'page' : undefined}>{label}</Link>)}</nav>
