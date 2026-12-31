@@ -16,6 +16,6 @@ describe("App routing", () => {
   });
   it.each(['/inventory', '/repair-tracking', '/movement-history'])("opens the dedicated workspace page at %s", path => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
-    expect(router.matchRoutes(path).at(-1)?.routeId).toBe(path);
+    expect(router.matchRoutes(path).at(-1)?.routeId).toBe(`/_authenticated${path}`);
   });
 });

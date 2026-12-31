@@ -32,3 +32,7 @@ use the editor.
 ## Dashboard architecture
 - Keep the dashboard on the TanStack home route, with independent map and category-summary presentation modules; supplied raster models are CDN asset pointers and interactive targets remain separate from artwork.
 - Use the shared DashboardFrame for dashboard and workspace detail routes so navigation, site selection, and the premium visual shell stay consistent.
+
+## Client accounts
+- Use Lovable Cloud email/password accounts and owner-only profiles; protected dashboard pages live under the pathless _authenticated layout while keeping their public URL paths.
+- Keep password recovery outside the protected layout; sign-out clears queries before ending the session and replaces history with the sign-in page.

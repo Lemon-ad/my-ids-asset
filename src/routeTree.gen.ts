@@ -9,104 +9,187 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as InventoryRouteImport } from './routes/inventory'
-import { Route as MovementHistoryRouteImport } from './routes/movement-history'
-import { Route as RepairTrackingRouteImport } from './routes/repair-tracking'
+import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedInventoryRouteImport } from './routes/_authenticated/inventory'
+import { Route as AuthenticatedMovementHistoryRouteImport } from './routes/_authenticated/movement-history'
+import { Route as AuthenticatedRepairTrackingRouteImport } from './routes/_authenticated/repair-tracking'
 
-const IndexRoute = IndexRouteImport.update({
+const AuthenticatedRoute = AuthenticatedRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRoute,
 } as any)
-const InventoryRoute = InventoryRouteImport.update({
+const AuthenticatedInventoryRoute = AuthenticatedInventoryRouteImport.update({
   id: '/inventory',
   path: '/inventory',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRoute,
 } as any)
-const MovementHistoryRoute = MovementHistoryRouteImport.update({
-  id: '/movement-history',
-  path: '/movement-history',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RepairTrackingRoute = RepairTrackingRouteImport.update({
-  id: '/repair-tracking',
-  path: '/repair-tracking',
-  getParentRoute: () => rootRouteImport,
-} as any)
+const AuthenticatedMovementHistoryRoute =
+  AuthenticatedMovementHistoryRouteImport.update({
+    id: '/movement-history',
+    path: '/movement-history',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedRepairTrackingRoute =
+  AuthenticatedRepairTrackingRouteImport.update({
+    id: '/repair-tracking',
+    path: '/repair-tracking',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/inventory': typeof InventoryRoute
-  '/movement-history': typeof MovementHistoryRoute
-  '/repair-tracking': typeof RepairTrackingRoute
+  '/': typeof AuthenticatedIndexRoute
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/inventory': typeof AuthenticatedInventoryRoute
+  '/movement-history': typeof AuthenticatedMovementHistoryRoute
+  '/repair-tracking': typeof AuthenticatedRepairTrackingRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/inventory': typeof InventoryRoute
-  '/movement-history': typeof MovementHistoryRoute
-  '/repair-tracking': typeof RepairTrackingRoute
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/inventory': typeof AuthenticatedInventoryRoute
+  '/movement-history': typeof AuthenticatedMovementHistoryRoute
+  '/repair-tracking': typeof AuthenticatedRepairTrackingRoute
+  '/': typeof AuthenticatedIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/inventory': typeof InventoryRoute
-  '/movement-history': typeof MovementHistoryRoute
-  '/repair-tracking': typeof RepairTrackingRoute
+  '/_authenticated': typeof AuthenticatedRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/inventory': typeof AuthenticatedInventoryRoute
+  '/_authenticated/movement-history': typeof AuthenticatedMovementHistoryRoute
+  '/_authenticated/repair-tracking': typeof AuthenticatedRepairTrackingRoute
+  '/_authenticated/': typeof AuthenticatedIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/inventory' | '/movement-history' | '/repair-tracking'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/inventory'
+    | '/movement-history'
+    | '/repair-tracking'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/inventory' | '/movement-history' | '/repair-tracking'
-  id: '__root__' | '/' | '/inventory' | '/movement-history' | '/repair-tracking'
+  to:
+    | '/auth'
+    | '/reset-password'
+    | '/inventory'
+    | '/movement-history'
+    | '/repair-tracking'
+    | '/'
+  id:
+    | '__root__'
+    | '/_authenticated'
+    | '/auth'
+    | '/reset-password'
+    | '/_authenticated/inventory'
+    | '/_authenticated/movement-history'
+    | '/_authenticated/repair-tracking'
+    | '/_authenticated/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  InventoryRoute: typeof InventoryRoute
-  MovementHistoryRoute: typeof MovementHistoryRoute
-  RepairTrackingRoute: typeof RepairTrackingRoute
+  AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
+  AuthRoute: typeof AuthRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/': {
+      id: '/_authenticated/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
-    '/inventory': {
-      id: '/inventory'
+    '/_authenticated/inventory': {
+      id: '/_authenticated/inventory'
       path: '/inventory'
       fullPath: '/inventory'
-      preLoaderRoute: typeof InventoryRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedInventoryRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
-    '/movement-history': {
-      id: '/movement-history'
+    '/_authenticated/movement-history': {
+      id: '/_authenticated/movement-history'
       path: '/movement-history'
       fullPath: '/movement-history'
-      preLoaderRoute: typeof MovementHistoryRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedMovementHistoryRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
-    '/repair-tracking': {
-      id: '/repair-tracking'
+    '/_authenticated/repair-tracking': {
+      id: '/_authenticated/repair-tracking'
       path: '/repair-tracking'
       fullPath: '/repair-tracking'
-      preLoaderRoute: typeof RepairTrackingRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedRepairTrackingRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
   }
 }
 
+interface AuthenticatedRouteChildren {
+  AuthenticatedInventoryRoute: typeof AuthenticatedInventoryRoute
+  AuthenticatedMovementHistoryRoute: typeof AuthenticatedMovementHistoryRoute
+  AuthenticatedRepairTrackingRoute: typeof AuthenticatedRepairTrackingRoute
+  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+}
+
+const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedInventoryRoute: AuthenticatedInventoryRoute,
+  AuthenticatedMovementHistoryRoute: AuthenticatedMovementHistoryRoute,
+  AuthenticatedRepairTrackingRoute: AuthenticatedRepairTrackingRoute,
+  AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+}
+
+const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
+  AuthenticatedRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  InventoryRoute: InventoryRoute,
-  MovementHistoryRoute: MovementHistoryRoute,
-  RepairTrackingRoute: RepairTrackingRoute,
+  AuthenticatedRoute: AuthenticatedRouteWithChildren,
+  AuthRoute: AuthRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

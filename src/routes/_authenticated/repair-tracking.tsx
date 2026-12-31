@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { Wrench, CheckCircle2, ChevronRight, ChevronDown, XCircle, Truck, Search, X } from 'lucide-react';
 import { DashboardFrame } from '@/components/dashboard-frame';
 import { inTransitUnits, isOpenRepair, partName, repairs, repairTotals, searchRepairs, type Repair, type RepairResult } from '@/components/dashboard-data';
-export const Route = createFileRoute('/repair-tracking')({
+export const Route = createFileRoute('/_authenticated/repair-tracking')({
   validateSearch: z.object({ view: z.string().optional(), status: z.string().optional(), q: z.string().optional() }),
   head: () => ({meta:[{title:'Repair Tracking — IDS Beyond Media'},{name:'description',content:'Every repair by Repair ID and batch: what is still under repair, what was repaired, what could not be repaired, and when.'},{property:'og:title',content:'Repair Tracking — IDS Beyond Media'},{property:'og:description',content:'Track each repair by Repair ID and batch, with sent and completion dates.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),
   component: RepairTracking,

@@ -4,7 +4,7 @@ import { Clock3, ListChecks, Search, X } from 'lucide-react';
 import { DashboardFrame } from '@/components/dashboard-frame';
 import { activityCategories, activityCategory, activityCount, activityLog, activityRoute, activityTime, partName, searchActivities } from '@/components/dashboard-data';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-export const Route = createFileRoute('/movement-history')({
+export const Route = createFileRoute('/_authenticated/movement-history')({
   validateSearch: z.object({ category: z.string().optional(), q: z.string().optional() }),
   head: () => ({meta:[{title:'Movement History — IDS Beyond Media'},{name:'description',content:'Every recorded activity by category: repairs, replacements, installations, deliveries and stock received.'},{property:'og:title',content:'Movement History — IDS Beyond Media'},{property:'og:description',content:'Review recorded parts movements and repair events by activity category.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),
   component: MovementHistory,

@@ -5,7 +5,7 @@ import { Box, CheckCircle2, ChevronDown, ChevronRight, Search, X } from 'lucide-
 import { DashboardFrame } from '@/components/dashboard-frame';
 import { categories } from '@/components/component-summary';
 import { inventoryRows, parts, searchParts, stock, stockTotals } from '@/components/dashboard-data';
-export const Route = createFileRoute('/inventory')({
+export const Route = createFileRoute('/_authenticated/inventory')({
   validateSearch: z.object({ status: z.string().optional(), location: z.string().optional(), category: z.string().optional(), q: z.string().optional(), part: z.string().optional() }),
   head: () => ({meta:[{title:'My Inventory — IDS Beyond Media'},{name:'description',content:'All locations, client site and warehouse stock, searchable by category and individual component.'},{property:'og:title',content:'My Inventory — IDS Beyond Media'},{property:'og:description',content:'Search every location and open any category to see the exact components in stock.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),
   component: Inventory,
